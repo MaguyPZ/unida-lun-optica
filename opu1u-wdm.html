@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OptiLUN OPU-1U — Simulador Fotónico WDM | Inversionistas</title>
+<meta name="description" content="Simulación interactiva premium de coprocesamiento fotónico OPU-1U: 64 canales WDM y análisis físico de la atenuación óptica."/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --neon-cyan: #00f0ff;
+  --neon-green: #00ffaa;
+  --neon-purple: #b026ff;
+  --neon-amber: #ffaa00;
+  --neon-red: #ff3366;
+  
+  --bg-darker: #02060e;
+  --bg-dark: #070e1b;
+  --bg-card: rgba(10, 20, 38, 0.7);
+  --border-color: rgba(0, 240, 255, 0.15);
+  --border-glow: rgba(0, 240, 255, 0.05);
+  
+  --text-main: #e2f4ff;
+  --text-dim: rgba(226, 244, 255, 0.6);
+  
+  --font-title: 'Orbitron', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-darker);
+  font-family: var(--font-body);
+  color: var(--text-main);
+}
+
+/* Background Canvas */
+#c {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 50%, #08152e 0%, var(--bg-darker) 80%);
+}
+
+/* Contenedor Principal (UI Overlay) */
+.dashboard {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none; /* Dejamos pasar clics al fondo si es necesario, pero activaremos clics en hijos */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.5rem;
+}
+
+/* TOP BAR */
+.topbar {
+  pointer-events: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1rem 2rem;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 15px var(--border-glow);
+}
+.logo-area {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.logo-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--neon-cyan), var(--neon-purple), var(--neon-green), var(--neon-cyan));
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+  animation: rotateGlow 10s linear infinite;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+}
+@keyframes rotateGlow {
+  to { transform: rotate(360deg); filter: hue-rotate(360deg); }
+}
+.logo-text h1 {
+  font-family: var(--font-title);
+  font-size: 1.3rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+.logo-text h1 span {
+  color: var(--neon-green);
+  text-shadow: 0 0 10px rgba(0, 255, 170, 0.3);
+}
+.logo-text p {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+.badges-container {
+  display: flex;
+  gap: 0.75rem;
+}
+.badge {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.4rem 0.9rem;
+  border-radius: 100px;
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  background: rgba(0, 240, 255, 0.05);
+  color: var(--neon-cyan);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.05);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.badge-green {
+  color: var(--neon-green);
+  border-color: rgba(0, 255, 170, 0.2);
+  background: rgba(0, 255, 170, 0.05);
+}
+.badge-amber {
+  color: var(--neon-amber);
+  border-color: rgba(255, 170, 0, 0.2);
+  background: rgba(255, 170, 0, 0.05);
+}
+
+/* MIDDLE WORKSPACE */
+.workspace {
+  flex-grow: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1.5rem 0;
+  gap: 1.5rem;
+}
+
+/* PANELS (LEFT & RIGHT) */
+.floating-panel {
+  pointer-events: auto;
+  width: 250px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1.2rem;
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.panel-title {
+  font-family: var(--font-title);
+  font-size: 0.75rem;
+  letter-spacing: 1.5px;
+  color: var(--neon-cyan);
+  border-bottom: 1px solid rgba(0, 240, 255, 0.1);
+  padding-bottom: 0.5rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Metric Display Cards */
+.metric-card {
+  background: rgba(0, 10, 20, 0.4);
+  border: 1px solid rgba(226, 244, 255, 0.05);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.metric-card.active-card {
+  border-color: var(--border-color);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.05);
+}
+.metric-label {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+.metric-val {
+  font-family: var(--font-title);
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+.metric-unit {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  color: var(--text-dim);
+}
+.progress-bar {
+  height: 4px;
+  width: 100%;
+  background: rgba(226, 244, 255, 0.1);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 0.3rem;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+  border-radius: 10px;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Operation Ticker */
+.ticker-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 250px;
+  overflow: hidden;
+}
+.ticker-item {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-left: 3px solid var(--neon-cyan);
+  padding: 0.35rem 0.6rem;
+  border-radius: 0 6px 6px 0;
+  display: flex;
+  justify-content: space-between;
+  animation: slideInTicker 0.25s ease-out;
+}
+@keyframes slideInTicker {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Physics Panel Sliders */
+.control-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.control-header {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: var(--text-dim);
+}
+.control-header span.val {
+  color: var(--neon-green);
+  font-weight: 700;
+}
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--neon-green);
+  box-shadow: 0 0 8px var(--neon-green);
+  transition: transform 0.1s;
+}
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.3);
+}
+
+/* Toggles */
+.toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: var(--text-dim);
+}
+.toggle-switch {
+  position: relative;
+  width: 38px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 100px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background 0.3s;
+}
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  transition: transform 0.3s, background 0.3s, box-shadow 0.3s;
+}
+.toggle-switch.active {
+  background: rgba(0, 255, 170, 0.2);
+  border-color: var(--neon-green);
+}
+.toggle-switch.active::after {
+  transform: translateX(20px);
+  background: var(--neon-green);
+  box-shadow: 0 0 6px var(--neon-green);
+}
+
+/* Physical Alert Status */
+.status-box {
+  padding: 0.5rem;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  border: 1px solid rgba(0, 255, 170, 0.2);
+  background: rgba(0, 255, 170, 0.05);
+  color: var(--neon-green);
+  text-align: center;
+  transition: all 0.3s;
+}
+.status-box.alert-err {
+  border-color: rgba(255, 51, 102, 0.3);
+  background: rgba(255, 51, 102, 0.05);
+  color: var(--neon-red);
+}
+
+/* BOTTOM BAR */
+.bottombar {
+  pointer-events: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1rem 1.5rem;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.group-label {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+.btn-row {
+  display: flex;
+  gap: 0.3rem;
+}
+
+/* Buttons */
+button.btn {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(226, 244, 255, 0.15);
+  color: var(--text-dim);
+  font-family: var(--font-title);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 0.45rem 0.8rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+}
+button.btn:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+  background: rgba(0, 240, 255, 0.05);
+}
+button.btn.active {
+  border-color: var(--neon-cyan);
+  color: #fff;
+  background: rgba(0, 240, 255, 0.15);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.15);
+}
+
+/* Tab Views Buttons specific */
+button.btn-tab.active {
+  border-color: var(--neon-purple);
+  background: rgba(176, 38, 255, 0.15);
+  box-shadow: 0 0 12px rgba(176, 38, 255, 0.15);
+}
+button.btn-tab:hover {
+  border-color: var(--neon-purple);
+  color: var(--neon-purple);
+  background: rgba(176, 38, 255, 0.05);
+}
+
+/* Start/Stop Processing Button */
+.btn-fire {
+  background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+  color: #fff;
+  font-family: var(--font-title);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  padding: 0.8rem 1.6rem;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(0, 240, 255, 0.25);
+  transition: all 0.2s ease;
+  min-width: 220px;
+  text-align: center;
+}
+.btn-fire:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 240, 255, 0.35);
+  filter: brightness(1.1);
+}
+.btn-fire.active {
+  background: linear-gradient(135deg, var(--neon-red), #aa0044);
+  box-shadow: 0 4px 15px rgba(255, 51, 102, 0.25);
+}
+
+/* Center HUD hint */
+.hud-center {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.5s;
+}
+.hud-center.hidden {
+  opacity: 0;
+}
+.hud-center h2 {
+  font-family: var(--font-title);
+  font-size: 2.2rem;
+  font-weight: 900;
+  letter-spacing: 4px;
+  background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.4rem;
+}
+.hud-center p {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+}
+.hud-center span.hint {
+  display: inline-block;
+  margin-top: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--neon-cyan);
+  opacity: 0.7;
+  animation: pulseHint 2s infinite alternate;
+}
+@keyframes pulseHint {
+  from { opacity: 0.3; }
+  to { opacity: 0.9; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="dashboard">
+  <!-- TOP HEADER -->
+  <div class="topbar">
+    <div class="logo-area">
+      <div class="logo-icon">💎</div>
+      <div class="logo-text">
+        <h1>Opti<span>LUN</span> OPU-1U</h1>
+        <p>Procesamiento Fotónico de 64 Canales</p>
+      </div>
+    </div>
+    <div class="badges-container">
+      <div class="badge">💠 64 CANALES WDM</div>
+      <div class="badge badge-green" id="opCounter">0 OPS</div>
+      <div class="badge badge-amber">⚡ SPEED: C</div>
+    </div>
+  </div>
+
+  <!-- MIDDLE WORKSPACE (PANELS AND SPACE FOR CANVAS) -->
+  <div class="workspace">
+    <!-- LEFT PANEL: Operations or Physics -->
+    <div class="floating-panel" id="leftPanel">
+      <!-- Este panel se llena dinámicamente según la vista seleccionada -->
+      <div class="panel-title">💠 OPERACIONES</div>
+      <div class="ticker-container" id="tickerItems">
+        <div class="ticker-item" style="border-color:var(--neon-cyan);">
+          <span>Esperando señal...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: Live Telemetry -->
+    <div class="floating-panel" id="rightPanel">
+      <div class="panel-title">📊 TELEMETRÍA OPU</div>
+      
+      <div class="metric-card">
+        <div class="metric-label">RENDIMIENTO TOTAL</div>
+        <div class="metric-val" id="metricThroughput">—</div>
+        <div class="metric-unit">GOPS/s (GigaOps)</div>
+        <div class="progress-bar"><div class="progress-fill" id="fillThroughput"></div></div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">CANALES TRANSMITIENDO</div>
+        <div class="metric-val" id="metricChannels">0</div>
+        <div class="metric-unit">de 64 multiplexados</div>
+        <div class="progress-bar"><div class="progress-fill" id="fillChannels"></div></div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">LATENCIA DE COLA</div>
+        <div class="metric-val" id="metricLatency">—</div>
+        <div class="metric-unit">picosegundos</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">EFICIENCIA ENERGÉTICA</div>
+        <div class="metric-val" id="metricPower">0.0</div>
+        <div class="metric-unit">Watts consumidos</div>
+        <div class="progress-bar"><div class="progress-fill" id="fillPower" style="background:linear-gradient(90deg, var(--neon-green), var(--neon-cyan))"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER LOGO HINT -->
+  <div class="hud-center" id="hudHint">
+    <h2>OPU-1U</h2>
+    <p>COPROCESADOR ARITMÉTICO FOTÓNICO</p>
+    <span class="hint">▶ PRESIONE INICIAR PROCESAMIENTO PARA EMPEZAR</span>
+  </div>
+
+  <!-- BOTTOM CONTROL BAR -->
+  <div class="bottombar">
+    <!-- Operación -->
+    <div class="control-group">
+      <div class="group-label">💠 OPERACIÓN ARITMÉTICA</div>
+      <div class="btn-row">
+        <button class="btn active" data-op="add">+ SUMA</button>
+        <button class="btn" data-op="sub">− RESTA</button>
+        <button class="btn" data-op="mul">× MULTI</button>
+        <button class="btn" data-op="div">÷ DIV</button>
+      </div>
+    </div>
+
+    <!-- Velocidad -->
+    <div class="control-group">
+      <div class="group-label">⚙️ FRECUENCIA DE BURSTS</div>
+      <div class="btn-row">
+        <button class="btn" data-speed="slow">LENTO</button>
+        <button class="btn active" data-speed="normal">NORMAL</button>
+        <button class="btn" data-speed="fast">RÁPIDO</button>
+        <button class="btn" data-speed="turbo">TURBO</button>
+      </div>
+    </div>
+
+    <!-- Vistas (Tabs) -->
+    <div class="control-group">
+      <div class="group-label">🔬 MODO DE DEMOSTRACIÓN</div>
+      <div class="btn-row">
+        <button class="btn btn-tab active" data-view="wdm">ARQUITECTURA WDM</button>
+        <button class="btn btn-tab" data-view="physics">REALIDAD FÍSICA</button>
+      </div>
+    </div>
+
+    <!-- Botón Principal -->
+    <button class="btn-fire" id="fireBtn">INICIAR PROCESAMIENTO</button>
+  </div>
+</div>
+
+<script>
+// ── CONFIGURACIONES DE COMPORTAMIENTO ─────────────────────────────────
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const S = {
+  running: false,
+  op: 'add',
+  speed: 'normal',
+  view: 'wdm', // 'wdm' o 'physics'
+  
+  // Métricas
+  opsTotal: 0,
+  activeChannels: 0,
+  throughput: 0,
+  latency: 0,
+  power: 0,
+  
+  // Parámetros Físicos
+  pwrInput: 12.0,      // mW
+  lossPerGate: 45,     // %
+  minThreshold: 2.0,   // mW
+  edfaActive: true,
+  
+  // Listas de partículas / objetos
+  particles: [],
+  bursts: [],
+  crystals: []
+};
+
+const SPEED_MS = {
+  slow: 2000,
+  normal: 1000,
+  fast: 400,
+  turbo: 150
+};
+
+// ── CONFIGURACIONES DEL CANVAS ────────────────────────────────────────
+function resizeCanvas() {
+  cv.width = window.innerWidth;
+  cv.height = window.innerHeight;
+  initCrystals();
+}
+window.addEventListener('resize', resizeCanvas);
+
+// Inicializar Cristales Fotónicos en fila horizontal
+function initCrystals() {
+  S.crystals = [];
+  const startX = cv.width * 0.28;
+  const endX = cv.width * 0.72;
+  const n = 8;
+  const spacing = (endX - startX) / (n - 1);
+  const mY = cv.height * 0.46;
+  
+  const types = ['AND', 'XOR', 'AND', 'XOR', 'OR', 'AND', 'XOR', 'OR'];
+  const colors = [S.view === 'physics' ? '#ff3366' : '#00f0ff', '#00ffaa', '#00f0ff', '#b026ff', '#00f0ff', '#00ffaa', '#b026ff', '#ffaa00'];
+
+  for (let i = 0; i < n; i++) {
+    S.crystals.push({
+      x: startX + i * spacing,
+      y: mY,
+      label: types[i],
+      color: colors[i],
+      pulse: 0,
+      active: false
+    });
+  }
+}
+
+// ── PALETA DE COLORES MULTIPLEXACIÓN WDM (64 longitudes de onda) ─────
+function getWdmColor(i) {
+  // Genera un espectro del azul cian (180°) al rojo magenta (340°)
+  const hue = 190 + (i / 64) * 150;
+  return `hsl(${hue}, 100%, 65%)`;
+}
+
+// ── CARGA DEL PANEL DE LA IZQUIERDA SEGÚN LA PESTAÑA SELECCIONADA ────
+function updateLeftPanelContent() {
+  const panel = document.getElementById('leftPanel');
+  if (S.view === 'wdm') {
+    panel.innerHTML = `
+      <div class="panel-title">💠 OPERACIONES</div>
+      <div class="ticker-container" id="tickerItems">
+        <div class="ticker-item" style="border-color:var(--neon-cyan);">
+          <span>Esperando señal...</span>
+        </div>
+      </div>
+    `;
+  } else {
+    // Modo Físico
+    panel.innerHTML = `
+      <div class="panel-title">🔬 PARÁMETROS ÓPTICOS</div>
+      
+      <div class="control-item">
+        <div class="control-header">
+          <span>Potencia Entrada</span>
+          <span class="val"><span id="valPwr">12.0</span> mW</span>
+        </div>
+        <input type="range" id="sliderPwr" min="2" max="30" step="0.5" value="${S.pwrInput}">
+      </div>
+      
+      <div class="control-item">
+        <div class="control-header">
+          <span>Atenuación / Puerta</span>
+          <span class="val"><span id="valLoss">45</span>%</span>
+        </div>
+        <input type="range" id="sliderLoss" min="15" max="80" step="5" value="${S.lossPerGate}">
+      </div>
+
+      <div class="control-item">
+        <div class="control-header">
+          <span>Sensibilidad Receptor</span>
+          <span class="val"><span id="valThresh">2.0</span> mW</span>
+        </div>
+        <input type="range" id="sliderThresh" min="0.5" max="8" step="0.5" value="${S.minThreshold}">
+      </div>
+
+      <div class="toggle-row">
+        <span>Amplificadores EDFA</span>
+        <div class="toggle-switch ${S.edfaActive ? 'active' : ''}" id="toggleEdfa"></div>
+      </div>
+
+      <div class="status-box" id="physStatus">
+        ✓ Canales estables
+      </div>
+    `;
+    
+    // Bindear los nuevos controles del panel físico
+    document.getElementById('sliderPwr').addEventListener('input', (e) => {
+      S.pwrInput = parseFloat(e.target.value);
+      document.getElementById('valPwr').textContent = S.pwrInput.toFixed(1);
+      calculatePhysics();
+    });
+    document.getElementById('sliderLoss').addEventListener('input', (e) => {
+      S.lossPerGate = parseInt(e.target.value);
+      document.getElementById('valLoss').textContent = S.lossPerGate;
+      calculatePhysics();
+    });
+    document.getElementById('sliderThresh').addEventListener('input', (e) => {
+      S.minThreshold = parseFloat(e.target.value);
+      document.getElementById('valThresh').textContent = S.minThreshold.toFixed(1);
+      calculatePhysics();
+    });
+    document.getElementById('toggleEdfa').addEventListener('click', function() {
+      this.classList.toggle('active');
+      S.edfaActive = this.classList.contains('active');
+      calculatePhysics();
+    });
+    
+    calculatePhysics();
+  }
+}
+
+// ── ANÁLISIS DE LA CADENA FÍSICA FOTÓNICA ────────────────────────────
+let physicsReport = {
+  broken: false,
+  lastPower: 12.0,
+  edfaInserted: []
+};
+
+function calculatePhysics() {
+  if (S.view !== 'physics') return;
+  
+  let pwr = S.pwrInput;
+  const dbLoss = -10 * Math.log10(1 - S.lossPerGate / 100);
+  let curDb = 10 * Math.log10(pwr);
+  
+  let broken = false;
+  let edfaInserted = [];
+  
+  // Pasamos por los 8 cristales lógicos
+  for (let i = 0; i < 8; i++) {
+    curDb -= dbLoss;
+    pwr = Math.pow(10, curDb / 10);
+    
+    // Si la potencia baja del umbral de detección
+    if (pwr < S.minThreshold) {
+      if (S.edfaActive && i < 7) {
+        // Colocamos un EDFA en línea (ganancia típica +12dB)
+        curDb += 12;
+        pwr = Math.pow(10, curDb / 10);
+        edfaInserted.push(i);
+      } else {
+        broken = true;
+      }
+    }
+  }
+  
+  physicsReport.broken = broken;
+  physicsReport.lastPower = pwr;
+  physicsReport.edfaInserted = edfaInserted;
+  
+  const statusBox = document.getElementById('physStatus');
+  if (statusBox) {
+    if (broken) {
+      statusBox.textContent = '❌ Pérdida de señal - Falla en compuerta final';
+      statusBox.className = 'status-box alert-err';
+    } else {
+      statusBox.textContent = edfaInserted.length > 0 
+        ? `✓ Estable (${edfaInserted.length} amplificadores activos)`
+        : '✓ Canal óptico directo saludable';
+      statusBox.className = 'status-box';
+    }
+  }
+}
+
+// ── LOG DE OPERACIONES (TICKER) ──────────────────────────────────────
+function addTickerItem(a, opSym, b, result, color) {
+  const container = document.getElementById('tickerItems');
+  if (!container) return;
+  
+  // Remover el placeholder "esperando..."
+  if (container.children[0] && container.children[0].textContent.includes('esperando')) {
+    container.innerHTML = '';
+  }
+  
+  const div = document.createElement('div');
+  div.className = 'ticker-item';
+  div.style.borderLeftColor = color;
+  div.innerHTML = `
+    <span style="color:var(--text-dim)">${a} ${opSym} ${b}</span>
+    <span style="color:${color}; font-weight:700;">= ${result}</span>
+  `;
+  
+  container.insertBefore(div, container.firstChild);
+  if (container.children.length > 6) {
+    container.removeChild(container.lastChild);
+  }
+}
+
+// ── SISTEMA DE BURSTS FOTÓNICOS (PARTÍCULAS EN CANVAS) ───────────────
+class LightParticle {
+  constructor(x, y, targetX, targetY, speed, color, onArrive) {
+    this.x = x;
+    this.y = y;
+    this.targetX = targetX;
+    this.targetY = targetY;
+    this.speed = speed;
+    this.color = color;
+    this.onArrive = onArrive;
+    this.active = true;
+    this.progress = 0;
+  }
+  
+  update() {
+    if (!this.active) return;
+    const dx = this.targetX - this.x;
+    const dy = this.targetY - this.y;
+    const dist = Math.hypot(dx, dy);
+    
+    if (dist < this.speed) {
+      this.x = this.targetX;
+      this.y = this.targetY;
+      this.active = false;
+      if (this.onArrive) this.onArrive();
+    } else {
+      this.x += (dx / dist) * this.speed;
+      this.y += (dy / dist) * this.speed;
+    }
+  }
+  
+  draw() {
+    if (!this.active) return;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, S.view === 'physics' ? 5 : 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    
+    // Brillo alrededor de la partícula fotónica
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = this.color;
+    ctx.fill();
+    ctx.shadowBlur = 0; // reset
+  }
+}
+
+// Iniciar ráfaga WDM multiplexada
+function fireWdmBurst() {
+  if (!S.running) return;
+  
+  const mY = cv.height * 0.46;
+  const eoX = cv.width * 0.12;
+  const oeX = cv.width * 0.88;
+  
+  // Decidir cuántos canales lógicos están transmitiendo información útil
+  const activeCount = Math.floor(Math.random() * 25) + 40; // 40-64 canales activos
+  S.activeChannels = activeCount;
+  
+  // Realizar las operaciones basadas en la opción del usuario
+  const ops = S.op;
+  let opSym = '+';
+  if (ops === 'sub') opSym = '−';
+  if (ops === 'mul') opSym = '×';
+  if (ops === 'div') opSym = '÷';
+  
+  // Generar las partículas de entrada (E→O hacia los Cristales)
+  for (let i = 0; i < activeCount; i++) {
+    const col = getWdmColor(i);
+    // Cada canal tiene un pequeño retraso para hacerlo ver continuo y fluido
+    setTimeout(() => {
+      if (!S.running) return;
+      
+      const firstCrystal = S.crystals[0];
+      const p = new LightParticle(eoX + 30, mY, firstCrystal.x, mY, 7 + Math.random() * 3, col, () => {
+        // Al llegar a la primera compuerta, estimulamos las compuertas ópticas
+        triggerCrystalGate(0, col);
+        
+        // Enviamos el fotón procesado por la fila de cristales
+        sendThroughCrystals(0, col, opSym);
+      });
+      S.particles.push(p);
+      S.opsTotal++;
+    }, i * (S.speed === 'turbo' ? 2 : 6));
+  }
+}
+
+// Secuencia a través de las compuertas lógicas fotónicas
+function sendThroughCrystals(idx, color, opSym) {
+  if (!S.running) return;
+  const mY = cv.height * 0.46;
+  const oeX = cv.width * 0.88;
+  
+  if (idx < S.crystals.length - 1) {
+    const nextIdx = idx + 1;
+    
+    // Si estamos en modo física y hay un EDFA antes de este cristal, le damos un boost visual
+    const hasEdfa = S.view === 'physics' && physicsReport.edfaInserted.includes(idx);
+    
+    const p = new LightParticle(S.crystals[idx].x, mY, S.crystals[nextIdx].x, mY, 12, color, () => {
+      triggerCrystalGate(nextIdx, color);
+      sendThroughCrystals(nextIdx, color, opSym);
+    });
+    
+    // Si el EDFA está insertado, cambiamos temporalmente el color de la partícula para denotar amplificación
+    if (hasEdfa) {
+      p.color = '#ffffff'; // Destello blanco de amplificación
+    }
+    
+    S.particles.push(p);
+  } else {
+    // Salida final del array de cristales hacia O→E
+    const p = new LightParticle(S.crystals[idx].x, mY, oeX - 30, mY, 9, color, () => {
+      // Registrar resultado
+      const valA = Math.floor(Math.random() * 12) + 1;
+      const valB = Math.floor(Math.random() * 12) + 1;
+      let res = 0;
+      if (S.op === 'add') res = valA + valB;
+      else if (S.op === 'sub') res = Math.abs(valA - valB);
+      else if (S.op === 'mul') res = valA * valB;
+      else if (S.op === 'div') res = (valA / valB).toFixed(1);
+      
+      if (S.view === 'wdm') {
+        addTickerItem(valA, opSym, valB, res, color);
+      }
+    });
+    S.particles.push(p);
+  }
+}
+
+function triggerCrystalGate(idx, color) {
+  const crystal = S.crystals[idx];
+  if (crystal) {
+    crystal.pulse = 1.0;
+    crystal.active = true;
+    crystal.color = color;
+  }
+}
+
+// ── BUCLE DE RENDERIZADO PRINCIPAL (BAJO CONSUMO) ────────────────────
+function drawGrid() {
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.02)';
+  ctx.lineWidth = 1;
+  const step = 60;
+  for (let x = 0; x < cv.width; x += step) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, cv.height);
+    ctx.stroke();
+  }
+  for (let y = 0; y < cv.height; y += step) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(cv.width, y);
+    ctx.stroke();
+  }
+}
+
+function drawLayout() {
+  const mY = cv.height * 0.46;
+  const eoX = cv.width * 0.12;
+  const oeX = cv.width * 0.88;
+  
+  // Dibujar chasis contenedor OPU-1U
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(cv.width * 0.06, cv.height * 0.16, cv.width * 0.88, cv.height * 0.62);
+  
+  // Escribir la etiqueta del bus PCIe
+  ctx.fillStyle = 'rgba(0, 240, 255, 0.2)';
+  ctx.font = "8px 'JetBrains Mono', monospace";
+  ctx.fillText("OPTI-LUN OPU-1U INTEGRATED OPTICAL CHASSIS // PCIe Gen5 x16 Bus // @299,792 km/s", cv.width * 0.07, cv.height * 0.19);
+  
+  // Dibujar zona de Entrada (E→O)
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.3)';
+  ctx.fillStyle = 'rgba(0, 10, 20, 0.7)';
+  ctx.beginPath();
+  ctx.roundRect(eoX - 35, mY - 80, 70, 160, 10);
+  ctx.fill();
+  ctx.stroke();
+  
+  ctx.fillStyle = 'var(--neon-cyan)';
+  ctx.font = "bold 10px 'Orbitron', sans-serif";
+  ctx.textAlign = 'center';
+  ctx.fillText("E ➔ O", eoX, mY - 10);
+  ctx.fillStyle = 'rgba(0, 240, 255, 0.4)';
+  ctx.font = "7px 'JetBrains Mono', monospace";
+  ctx.fillText("LiNbO3 Mod", eoX, mY + 15);
+  
+  // Dibujar zona de Salida (O→E)
+  ctx.strokeStyle = 'rgba(0, 255, 170, 0.3)';
+  ctx.fillStyle = 'rgba(0, 10, 20, 0.7)';
+  ctx.beginPath();
+  ctx.roundRect(oeX - 35, mY - 80, 70, 160, 10);
+  ctx.fill();
+  ctx.stroke();
+  
+  ctx.fillStyle = 'var(--neon-green)';
+  ctx.font = "bold 10px 'Orbitron', sans-serif";
+  ctx.fillText("O ➔ E", oeX, mY - 10);
+  ctx.fillStyle = 'rgba(0, 255, 170, 0.4)';
+  ctx.font = "7px 'JetBrains Mono', monospace";
+  ctx.fillText("InGaAs Det", oeX, mY + 15);
+  
+  // Dibujar fibra o haz guía de fondo
+  ctx.beginPath();
+  ctx.moveTo(eoX + 35, mY);
+  ctx.lineTo(oeX - 35, mY);
+  ctx.strokeStyle = S.running ? 'rgba(0, 240, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)';
+  ctx.lineWidth = S.running ? 3 : 1;
+  ctx.stroke();
+  
+  // Si estamos en la vista de física, dibujar los amplificadores EDFA activos
+  if (S.view === 'physics' && S.running && !physicsReport.broken) {
+    physicsReport.edfaInserted.forEach(idx => {
+      const currentCrys = S.crystals[idx];
+      const nextCrys = S.crystals[idx + 1];
+      if (currentCrys && nextCrys) {
+        const edfaX = (currentCrys.x + nextCrys.x) / 2;
+        
+        // Caja del EDFA
+        ctx.fillStyle = '#081a30';
+        ctx.strokeStyle = 'var(--neon-green)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(edfaX - 16, mY - 20, 32, 40, 6);
+        ctx.fill();
+        ctx.stroke();
+        
+        // Texto del EDFA
+        ctx.fillStyle = 'var(--neon-green)';
+        ctx.font = "bold 6px 'Orbitron', sans-serif";
+        ctx.fillText("EDFA", edfaX, mY - 2);
+        ctx.font = "6px 'JetBrains Mono', monospace";
+        ctx.fillText("+12dB", edfaX, mY + 10);
+      }
+    });
+  }
+}
+
+function drawCrystals() {
+  const mY = cv.height * 0.46;
+  S.crystals.forEach((cry, idx) => {
+    ctx.save();
+    
+    // Brillo dinámico si el cristal está activo/pulsando
+    if (cry.pulse > 0) {
+      ctx.shadowBlur = 15 * cry.pulse;
+      ctx.shadowColor = cry.color;
+    }
+    
+    // Dibujo del cristal (un rombo elegante)
+    ctx.beginPath();
+    ctx.moveTo(cry.x, cry.y - 28); // tope
+    ctx.lineTo(cry.x + 20, cry.y); // derecha
+    ctx.lineTo(cry.x, cry.y + 28); // fondo
+    ctx.lineTo(cry.x - 20, cry.y); // izquierda
+    ctx.closePath();
+    
+    const alphaHex = Math.floor((0.08 + cry.pulse * 0.35) * 255).toString(16).padStart(2, '0');
+    ctx.fillStyle = `${cry.color}${alphaHex}`;
+    ctx.fill();
+    
+    ctx.strokeStyle = cry.pulse > 0.1 ? cry.color : 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = cry.pulse > 0.1 ? 1.5 : 1;
+    ctx.stroke();
+    
+    // Nombre del canal/cristal
+    ctx.fillStyle = cry.pulse > 0.1 ? '#fff' : 'var(--text-dim)';
+    ctx.font = "bold 8px 'Orbitron', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(cry.label, cry.x, cry.y);
+    
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.font = "6px 'JetBrains Mono', monospace";
+    ctx.fillText(`CH-${idx+1}`, cry.x, cry.y + 40);
+    
+    ctx.restore();
+    
+    // Disminución del pulso de luz del cristal
+    if (cry.pulse > 0) {
+      cry.pulse -= 0.04;
+      if (cry.pulse <= 0) {
+        cry.pulse = 0;
+        cry.active = false;
+      }
+    }
+  });
+}
+
+function render() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  
+  // Dibujar Fondo estático
+  drawGrid();
+  
+  // Dibujar Layout General (bloques E/O, Fibra)
+  drawLayout();
+  
+  // Dibujar Cristales
+  drawCrystals();
+  
+  // Actualizar y dibujar partículas activas
+  for (let i = S.particles.length - 1; i >= 0; i--) {
+    const p = S.particles[i];
+    p.update();
+    p.draw();
+    if (!p.active) {
+      S.particles.splice(i, 1);
+    }
+  }
+  
+  requestAnimationFrame(render);
+}
+
+// ── ACTUALIZACIÓN DE MÉTRICAS EN TIEMPO REAL ─────────────────────────
+function updateMetrics() {
+  if (!S.running) return;
+  
+  document.getElementById('opCounter').textContent = `${S.opsTotal.toLocaleString()} OPS`;
+  
+  // Canales activos
+  document.getElementById('metricChannels').textContent = S.activeChannels;
+  const channelPercent = (S.activeChannels / 64) * 100;
+  document.getElementById('fillChannels').style.width = `${channelPercent}%`;
+  
+  // Throughput (simulado escalando a GHz de forma legible)
+  const baseTput = (S.activeChannels * (S.speed === 'turbo' ? 9.8 : S.speed === 'fast' ? 4.2 : 1.5));
+  S.throughput = baseTput + (Math.random() * 5);
+  document.getElementById('metricThroughput').textContent = S.throughput.toFixed(2);
+  const throughputPercent = Math.min((S.throughput / 640) * 100, 100);
+  document.getElementById('fillThroughput').style.width = `${throughputPercent}%`;
+  
+  // Latencia (física de viaje a c en silicio/cristal fotónico)
+  S.latency = 2.4 + (Math.random() * 0.3); // latencia física real de picosegundos
+  document.getElementById('metricLatency').textContent = S.latency.toFixed(3);
+  
+  // Consumo (Moduladores + Detectores + EDFAs activos)
+  let edfasPower = 0;
+  if (S.view === 'physics' && !physicsReport.broken) {
+    edfasPower = physicsReport.edfaInserted.length * 2.8; // 2.8W por amplificador
+  }
+  const basePower = 3.2 + (S.activeChannels / 64) * 22.4; // máximo ~25.6W
+  S.power = basePower + edfasPower;
+  
+  document.getElementById('metricPower').textContent = `${S.power.toFixed(1)} W`;
+  const powerPercent = Math.min((S.power / 35) * 100, 100);
+  document.getElementById('fillPower').style.width = `${powerPercent}%`;
+}
+
+// ── CONTROL DE RÁFAGAS (INTERVALOS) ──────────────────────────────────
+let burstInterval = null;
+let metricsInterval = null;
+
+function startProcessing() {
+  if (S.running) return;
+  S.running = true;
+  
+  // Ocultar mensaje HUD central
+  document.getElementById('hudHint').classList.add('hidden');
+  
+  // Cambiar estilos del botón de disparo
+  const fireBtn = document.getElementById('fireBtn');
+  fireBtn.textContent = 'DETENER PROCESAMIENTO';
+  fireBtn.classList.add('active');
+  
+  // Disparar primer burst e iniciar ciclo
+  fireWdmBurst();
+  const ms = SPEED_MS[S.speed];
+  burstInterval = setInterval(fireWdmBurst, ms);
+  
+  // Ciclo de telemetría rápida (500ms)
+  metricsInterval = setInterval(updateMetrics, 400);
+}
+
+function stopProcessing() {
+  if (!S.running) return;
+  S.running = false;
+  
+  // Mostrar mensaje HUD central
+  document.getElementById('hudHint').classList.remove('hidden');
+  
+  // Restaurar botón
+  const fireBtn = document.getElementById('fireBtn');
+  fireBtn.textContent = 'INICIAR PROCESAMIENTO';
+  fireBtn.classList.remove('active');
+  
+  // Limpiar timers
+  clearInterval(burstInterval);
+  clearInterval(metricsInterval);
+  
+  // Limpiar partículas en cola
+  S.particles = [];
+  S.crystals.forEach(c => {
+    c.pulse = 0;
+    c.active = false;
+  });
+  
+  // Limpiar UI de métricas
+  document.getElementById('metricThroughput').textContent = '—';
+  document.getElementById('metricLatency').textContent = '—';
+  document.getElementById('metricChannels').textContent = '0';
+  document.getElementById('metricPower').textContent = '0.0 W';
+  document.getElementById('fillThroughput').style.width = '0%';
+  document.getElementById('fillChannels').style.width = '0%';
+  document.getElementById('fillPower').style.width = '0%';
+}
+
+// ── BINDEO DE EVENTOS Y CONTROLES (ESTABLE Y SEGURO) ──────────────────
+function setupInterface() {
+  // Inicialización de la vista
+  resizeCanvas();
+  updateLeftPanelContent();
+  
+  // Botón principal Start/Stop
+  document.getElementById('fireBtn').addEventListener('click', () => {
+    if (S.running) {
+      stopProcessing();
+    } else {
+      startProcessing();
+    }
+  });
+  
+  // Botones de Operación Aritmética
+  document.querySelectorAll('[data-op]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      document.querySelectorAll('[data-op]').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      S.op = e.target.dataset.op;
+    });
+  });
+  
+  // Botones de Velocidad
+  document.querySelectorAll('[data-speed]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      document.querySelectorAll('[data-speed]').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      S.speed = e.target.dataset.speed;
+      
+      // Reiniciar intervalo si está activo
+      if (S.running) {
+        clearInterval(burstInterval);
+        burstInterval = setInterval(fireWdmBurst, SPEED_MS[S.speed]);
+      }
+    });
+  });
+  
+  // Botones de Vista (Tabs)
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      
+      // Cambiar de vista y reiniciar layout
+      S.view = e.target.dataset.view;
+      initCrystals();
+      updateLeftPanelContent();
+      
+      if (S.running) {
+        // Boost de cálculo para reflejar el cambio en caliente
+        updateMetrics();
+      }
+    });
+  });
+}
+
+// Inicializar al cargar todo
+window.onload = () => {
+  setupInterface();
+  render();
+};
+</script>
+</body>
+</html>

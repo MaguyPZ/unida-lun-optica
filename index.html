@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>OptiLUN v3.1 — Realidad Física | Semisumador Fotónico</title>
+<meta name="description" content="Simulador de cristales lógicos encadenados: semisumador y sumador completo fotónico, bit a bit, a la velocidad de la luz."/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --cb:#00d4ff;--cc:#00ffcc;--cv:#a855f7;--ca:#f59e0b;--cr:#ff4466;--cg:#22d3a0;
+  --bg:#050d1a;--s2:#0a1628;--s3:#0f1e38;
+  --tx:#e2f4ff;--tx2:rgba(226,244,255,0.5);
+  --fd:'Orbitron',sans-serif;--fb:'Inter',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--fb);background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden;}
+#bgc{position:fixed;inset:0;z-index:0;}
+
+.shell{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh;}
+
+/* HEADER */
+header{
+  padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(0,212,255,0.15);
+  background:rgba(5,13,26,0.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  position:sticky;top:0;z-index:10;
+}
+.logo{display:flex;align-items:center;gap:.75rem;}
+.logo-orb{
+  width:42px;height:42px;border-radius:50%;
+  background:conic-gradient(from 0deg,#00d4ff,#a855f7,#00ffcc,#00d4ff);
+  display:grid;place-items:center;font-size:1.2rem;
+  box-shadow:0 0 20px rgba(0,212,255,0.5);animation:spin-h 8s linear infinite;
+}
+@keyframes spin-h{to{filter:hue-rotate(360deg);}}
+.logo-name{font-family:var(--fd);font-size:1.25rem;font-weight:700;letter-spacing:.1em;}
+.logo-name em{color:var(--cc);font-style:normal;}
+.logo-sub{font-family:var(--fm);font-size:.58rem;color:var(--tx2);letter-spacing:.18em;}
+.hdr-right{display:flex;align-items:center;gap:1rem;}
+.badge{
+  font-family:var(--fm);font-size:.65rem;padding:.3rem .8rem;
+  border:1px solid rgba(0,212,255,0.3);border-radius:100px;
+  color:var(--cb);background:rgba(0,212,255,0.07);
+  animation:bp 3s ease-in-out infinite;
+}
+@keyframes bp{0%,100%{box-shadow:0 0 6px rgba(0,212,255,0.15);}50%{box-shadow:0 0 18px rgba(0,212,255,0.45);}}
+
+/* MODE TABS */
+.tabs{
+  display:flex;gap:.3rem;padding:.75rem 2rem;
+  background:rgba(0,0,0,0.3);border-bottom:1px solid rgba(255,255,255,0.06);
+  overflow-x:auto;
+}
+.tab{
+  padding:.5rem 1.1rem;border-radius:8px;cursor:pointer;
+  font-family:var(--fd);font-size:.62rem;letter-spacing:.12em;
+  border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);
+  color:var(--tx2);white-space:nowrap;transition:all .2s;
+}
+.tab:hover{border-color:rgba(0,212,255,0.3);color:var(--cb);background:rgba(0,212,255,0.07);}
+.tab.active{border-color:var(--cc);color:var(--cc);background:rgba(0,255,204,0.1);box-shadow:0 0 12px rgba(0,255,204,0.15);}
+
+/* MAIN */
+main{display:grid;grid-template-columns:280px 1fr 270px;gap:1.25rem;padding:1.5rem 2rem;flex:1;max-width:1700px;margin:0 auto;width:100%;}
+
+/* CARDS */
+.card{background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.08);border-radius:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:1.25rem;transition:border-color .3s;}
+.card:hover{border-color:rgba(0,212,255,0.18);}
+.ch{font-family:var(--fd);font-size:.62rem;font-weight:700;letter-spacing:.2em;color:var(--cb);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;}
+.ch::after{content:'';flex:1;height:1px;background:linear-gradient(to right,rgba(0,212,255,0.3),transparent);}
+
+/* BEAM TOGGLES */
+.beam-row{display:flex;align-items:center;gap:.65rem;margin-bottom:.6rem;}
+.beam-lbl{font-family:var(--fm);font-size:.72rem;width:22px;flex-shrink:0;font-weight:700;}
+.btog{
+  flex:1;padding:.5rem .75rem;border-radius:8px;border:1px solid rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.04);cursor:pointer;
+  font-family:var(--fd);font-size:.6rem;letter-spacing:.1em;color:var(--tx2);
+  display:flex;align-items:center;justify-content:space-between;transition:all .22s;
+}
+.btog.on{background:rgba(0,212,255,0.12);border-color:rgba(0,212,255,0.45);color:var(--cb);}
+.btog .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,0.15);transition:all .22s;}
+.btog.on .dot{background:var(--cb);box-shadow:0 0 7px var(--cb);}
+.btog[data-beam="B"].on{background:rgba(168,85,247,0.12);border-color:rgba(168,85,247,0.45);color:var(--cv);}
+.btog[data-beam="B"].on .dot{background:var(--cv);box-shadow:0 0 7px var(--cv);}
+.btog[data-beam="Cin"].on{background:rgba(245,158,11,0.12);border-color:rgba(245,158,11,0.45);color:var(--ca);}
+.btog[data-beam="Cin"].on .dot{background:var(--ca);box-shadow:0 0 7px var(--ca);}
+
+/* FIRE BUTTON */
+.fire{
+  width:100%;padding:.85rem;border-radius:11px;border:none;cursor:pointer;
+  font-family:var(--fd);font-size:.78rem;font-weight:700;letter-spacing:.15em;
+  background:linear-gradient(135deg,#00d4ff,#a855f7);color:#fff;
+  position:relative;overflow:hidden;transition:all .3s;
+  box-shadow:0 4px 18px rgba(0,212,255,0.3);
+}
+.fire::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#00ffcc,#00d4ff);opacity:0;transition:opacity .3s;}
+.fire:hover::before{opacity:1;}
+.fire:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,212,255,0.45);}
+.fire span{position:relative;z-index:1;}
+
+/* OUTPUT BOX */
+.out-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.75rem;}
+.out-box{
+  padding:.8rem;border-radius:10px;text-align:center;
+  background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.07);
+  transition:all .4s;
+}
+.out-box.lit-cyan{border-color:var(--cc);background:rgba(0,255,204,0.08);box-shadow:0 0 14px rgba(0,255,204,0.2);}
+.out-box.lit-amber{border-color:var(--ca);background:rgba(245,158,11,0.08);box-shadow:0 0 14px rgba(245,158,11,0.2);}
+.out-lbl{font-family:var(--fm);font-size:.58rem;color:var(--tx2);margin-bottom:.3rem;}
+.out-val{font-family:var(--fd);font-size:2rem;font-weight:900;color:rgba(255,255,255,0.2);transition:all .4s;}
+.out-val.on-cyan{color:var(--cc);text-shadow:0 0 14px rgba(0,255,204,0.6);}
+.out-val.on-amber{color:var(--ca);text-shadow:0 0 14px rgba(245,158,11,0.6);}
+.out-name{font-family:var(--fd);font-size:.55rem;color:var(--tx2);margin-top:.25rem;letter-spacing:.1em;}
+
+/* TRUTH TABLE */
+.tt{width:100%;border-collapse:collapse;font-family:var(--fm);font-size:.68rem;}
+.tt th{padding:.45rem .5rem;color:var(--cb);font-weight:600;letter-spacing:.08em;border-bottom:1px solid rgba(0,212,255,0.15);text-align:center;}
+.tt td{padding:.4rem .5rem;text-align:center;border-bottom:1px solid rgba(255,255,255,0.04);}
+.tt tr.hl td{background:rgba(0,212,255,0.08);color:var(--cc);}
+.b1{color:var(--cc);font-weight:700;} .b0{color:var(--tx2);}
+.bca{color:var(--ca);font-weight:700;}
+
+/* BIT TRACE */
+.btrace{display:flex;flex-wrap:wrap;gap:.35rem;padding:.4rem 0;}
+.bcell{
+  width:30px;height:30px;display:grid;place-items:center;border-radius:6px;
+  font-family:var(--fm);font-size:.75rem;font-weight:600;transition:all .3s;
+}
+.bcell.b-one{background:rgba(0,212,255,0.18);border:1px solid rgba(0,212,255,0.45);color:var(--cb);box-shadow:0 0 6px rgba(0,212,255,0.25);}
+.bcell.b-zero{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);color:rgba(255,255,255,0.2);}
+.bcell.b-sum{background:rgba(0,255,204,0.15);border:1px solid rgba(0,255,204,0.4);color:var(--cc);box-shadow:0 0 6px rgba(0,255,204,0.2);}
+.bcell.b-carry{background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.4);color:var(--ca);box-shadow:0 0 6px rgba(245,158,11,0.2);}
+
+/* CANVAS */
+.cv-wrap{background:rgba(0,0,0,0.42);border:1px solid rgba(0,212,255,0.1);border-radius:18px;overflow:hidden;position:relative;}
+.cv-wrap canvas{width:100%;display:block;}
+.cv-lbl{position:absolute;top:.9rem;left:1.1rem;font-family:var(--fd);font-size:.58rem;letter-spacing:.18em;color:rgba(0,212,255,0.5);}
+.cv-status{position:absolute;bottom:.9rem;left:50%;transform:translateX(-50%);font-family:var(--fm);font-size:.6rem;color:rgba(0,212,255,0.35);white-space:nowrap;}
+
+/* STATS */
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.75rem;}
+.stat-b{text-align:center;padding:.5rem;background:rgba(0,212,255,0.04);border:1px solid rgba(0,212,255,0.1);border-radius:8px;}
+.stat-v{font-family:var(--fd);font-size:.85rem;color:var(--cc);}
+.stat-l{font-family:var(--fm);font-size:.55rem;color:var(--tx2);margin-top:.2rem;}
+
+/* INFO BOX */
+.info-box{padding:.8rem;background:rgba(0,212,255,0.04);border-left:2px solid var(--cb);border-radius:0 8px 8px 0;margin-bottom:.7rem;}
+.info-box:last-child{margin-bottom:0;}
+.ib-t{font-family:var(--fd);font-size:.6rem;color:var(--cb);letter-spacing:.12em;margin-bottom:.3rem;}
+.ib-b{font-family:var(--fm);font-size:.6rem;color:var(--tx2);line-height:1.55;}
+
+/* PANELS */
+.lp,.rp{display:flex;flex-direction:column;gap:1rem;}
+
+footer{padding:.9rem 2rem;border-top:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;font-family:var(--fm);font-size:.58rem;color:var(--tx2);}
+@media(max-width:1100px){main{grid-template-columns:1fr;}}
+
+/* ── REALIDAD FÍSICA MODE ──────────────────────────────────────── */
+.phys-slider-row{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.7rem;}
+.phys-slider-lbl{display:flex;justify-content:space-between;font-family:var(--fm);font-size:.6rem;color:var(--tx2);}
+.phys-slider-lbl span{color:var(--cc);font-weight:600;}
+input[type=range]{width:100%;accent-color:var(--cc);cursor:pointer;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.55rem;}
+.toggle-lbl{font-family:var(--fm);font-size:.62rem;color:var(--tx2);}
+.tog-pill{width:38px;height:20px;border-radius:100px;cursor:pointer;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);position:relative;transition:all .3s;}
+.tog-pill.on{background:rgba(0,255,204,0.22);border-color:rgba(0,255,204,0.5);}
+.tog-pill::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,0.3);transition:all .3s;}
+.tog-pill.on::after{left:20px;background:var(--cc);box-shadow:0 0 6px var(--cc);}
+.lat-bar-wrap{display:flex;flex-direction:column;gap:.4rem;margin-top:.5rem;}
+.lat-row{display:flex;align-items:center;gap:.5rem;}
+.lat-name{font-family:var(--fm);font-size:.58rem;color:var(--tx2);width:60px;flex-shrink:0;text-align:right;}
+.lat-bar-track{flex:1;height:11px;background:rgba(255,255,255,0.04);border-radius:3px;overflow:hidden;}
+.lat-bar-fill{height:100%;border-radius:3px;transition:width .5s ease;}
+.lat-val{font-family:var(--fd);font-size:.55rem;width:44px;flex-shrink:0;}
+.pwr-chain{display:flex;align-items:flex-end;gap:3px;flex-wrap:wrap;margin-top:.6rem;}
+.pwr-cell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:.35rem .3rem;border-radius:7px;min-width:40px;border:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.3);transition:all .35s;}
+.pwr-cell.ok-cell{border-color:rgba(0,255,204,0.4);background:rgba(0,255,204,0.06);}
+.pwr-cell.warn-cell{border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.07);}
+.pwr-cell.err-cell{border-color:rgba(255,68,102,0.5);background:rgba(255,68,102,0.08);}
+.pwr-cell.edfa-cell{border-color:rgba(0,212,255,0.45);background:rgba(0,212,255,0.08);}
+.pwr-clbl{font-family:var(--fd);font-size:.48rem;letter-spacing:.06em;color:var(--tx2);}
+.pwr-cval{font-family:var(--fm);font-size:.62rem;font-weight:600;}
+.pwr-cbar{width:7px;height:32px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;position:relative;}
+.pwr-cfill{position:absolute;bottom:0;left:0;width:100%;border-radius:3px;transition:height .4s;}
+.phys-alert{padding:.65rem .85rem;border-radius:8px;font-family:var(--fm);font-size:.62rem;line-height:1.55;margin-bottom:.6rem;display:none;}
+.phys-alert.show{display:block;}
+.phys-alert.warn{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:var(--ca);}
+.phys-alert.err{background:rgba(255,68,102,0.1);border:1px solid rgba(255,68,102,0.3);color:var(--cr);}
+.phys-alert.ok{background:rgba(0,255,204,0.06);border:1px solid rgba(0,255,204,0.28);color:var(--cc);}
+.phys-note{font-family:var(--fm);font-size:.58rem;color:var(--tx2);line-height:1.55;padding:.5rem;background:rgba(255,255,255,0.02);border-radius:6px;margin-top:.5rem;}
+
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+<div class="shell">
+
+<header>
+  <div class="logo">
+    <div class="logo-orb">&#x1F48E;</div>
+    <div>
+      <div class="logo-name">Opti<em>LUN</em></div>
+      <div class="logo-sub">CRISTALES LOGICOS FOTONICOS v3.0</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="badge" id="modeLabel">MODO: COMPUERTA SIMPLE</div>
+    <div class="badge">c = 299,792 km/s</div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" data-mode="gate">&#x25C6; COMPUERTA SIMPLE</div>
+  <div class="tab" data-mode="ha">&#x25C6;&#x25C6; SEMISUMADOR (Half Adder)</div>
+  <div class="tab" data-mode="fa">&#x25C6;&#x25C6;&#x25C6; SUMADOR COMPLETO (Full Adder)</div>
+  <div class="tab" data-mode="alu">&#x26A1; ALU 4-BIT</div>
+  <div class="tab" data-mode="phys" style="border-color:rgba(255,68,102,0.3);color:#ff8899;">&#x1F52C; REALIDAD FÍSICA</div>
+</div>
+
+<main>
+
+<!-- LEFT -->
+<div class="lp">
+
+
+  <!-- Physics controls panel -->
+  <div class="card" id="physPanel" style="display:none;">
+    <div class="ch" style="color:#ff8899;">&#x1F52C; PAR&#xC1;METROS F&#xCD;SICOS</div>
+    <div class="phys-alert show ok" id="physAlertBox">&#x2713; Cadena saludable</div>
+    <div class="phys-slider-row">
+      <div class="phys-slider-lbl">Potencia entrada <span id="pPwrVal">10.0</span> mW</div>
+      <input type="range" id="pPwr" min="1" max="50" value="10" step="0.5"/>
+    </div>
+    <div class="phys-slider-row">
+      <div class="phys-slider-lbl">P&#xe9;rdida por cristal <span id="pLossVal">60</span>%</div>
+      <input type="range" id="pLoss" min="20" max="85" value="60" step="5"/>
+    </div>
+    <div class="phys-slider-row">
+      <div class="phys-slider-lbl">Temperatura <span id="pTempVal">25.0</span>&#xB0;C</div>
+      <input type="range" id="pTemp" min="20" max="35" value="25" step="0.1"/>
+    </div>
+    <div class="phys-slider-row">
+      <div class="phys-slider-lbl">Umbral m&#xED;nimo <span id="pThreshVal">2.0</span> mW</div>
+      <input type="range" id="pThresh" min="0.5" max="10" value="2" step="0.5"/>
+    </div>
+    <div class="toggle-row"><span class="toggle-lbl">🔗 Señal óptica nativa</span><div class="tog-pill" id="togDirect"></div></div>
+    <div class="toggle-row"><span class="toggle-lbl">&#x26A1; Amplificadores EDFA</span><div class="tog-pill on" id="togEDFA"></div></div>
+    <div class="toggle-row"><span class="toggle-lbl">&#x25C6; Fanout split (&#x2212;3dB)</span><div class="tog-pill on" id="togFanout"></div></div>
+    <div class="toggle-row"><span class="toggle-lbl">&#x1F321; Ruido t&#xe9;rmico</span><div class="tog-pill" id="togNoise"></div></div>
+    <div class="phys-note">En modo óptico nativo (ej: telecomunicaciones/sensores), se procesa la luz directamente sin convertirla a electricidad, eliminando la latencia de conversión PCIe y E/O.</div>
+  </div>
+
+  <!-- Gate selector (only in gate mode) -->
+  <div class="card" id="gateSel">
+    <div class="ch">&#x2B21; CRISTAL</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;">
+      <div class="tab active" data-gate="AND" style="text-align:center;padding:.6rem;">&#x25C6; AND</div>
+      <div class="tab" data-gate="OR"  style="text-align:center;padding:.6rem;">&#x25C7; OR</div>
+      <div class="tab" data-gate="NOT" style="text-align:center;padding:.6rem;">&#x25BD; NOT</div>
+      <div class="tab" data-gate="XOR" style="text-align:center;padding:.6rem;">&#x2666; XOR</div>
+    </div>
+  </div>
+
+  <!-- Beam inputs -->
+  <div class="card">
+    <div class="ch">&#x2B21; HACES DE ENTRADA</div>
+    <div class="beam-row">
+      <div class="beam-lbl" style="color:var(--cc);">A</div>
+      <div class="btog" data-beam="A" id="tA"><span>HAZ ALFA</span><div class="dot"></div></div>
+    </div>
+    <div class="beam-row" id="rowB">
+      <div class="beam-lbl" style="color:var(--cv);">B</div>
+      <div class="btog" data-beam="B" id="tB"><span>HAZ BETA</span><div class="dot"></div></div>
+    </div>
+    <div class="beam-row" id="rowCin" style="display:none;">
+      <div class="beam-lbl" style="color:var(--ca);">Cin</div>
+      <div class="btog" data-beam="Cin" id="tCin"><span>ACARREO IN</span><div class="dot"></div></div>
+    </div>
+  </div>
+
+  <button class="fire" id="fireBtn"><span>&#x25BA; DISPARAR FOTONES</span></button>
+
+  <!-- Truth table -->
+  <div class="card">
+    <div class="ch">&#x2B21; TABLA DE VERDAD</div>
+    <table class="tt"><thead id="ttHead"></thead><tbody id="ttBody"></tbody></table>
+  </div>
+
+  <!-- Stats -->
+  <div class="card">
+    <div class="ch">&#x2B21; ESTADISTICAS</div>
+    <div class="stat-row">
+      <div class="stat-b"><div class="stat-v" id="stC">0</div><div class="stat-l">CICLOS</div></div>
+      <div class="stat-b"><div class="stat-v" id="stG">0</div><div class="stat-l">CRISTALES</div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-b"><div class="stat-v" id="stF">0</div><div class="stat-l">FOTONES</div></div>
+      <div class="stat-b"><div class="stat-v" style="color:var(--ca);" id="stT">0 ps</div><div class="stat-l">LATENCIA</div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- CENTER CANVAS -->
+<div class="cv-wrap">
+  <div class="cv-lbl" id="cvLbl">&#x2B21; NUCLEO FOTONICO — COMPUERTA SIMPLE</div>
+  <canvas id="mc"></canvas>
+  <div class="cv-status" id="cvSt">Activa los haces y presiona DISPARAR FOTONES</div>
+</div>
+
+<!-- RIGHT -->
+<div class="rp" id="normalRight">
+
+  <!-- Outputs -->
+  <div class="card">
+    <div class="ch">&#x2B21; SALIDAS OPTICAS</div>
+    <div class="out-grid" id="outGrid">
+      <div class="out-box" id="outSum">
+        <div class="out-lbl">SUMA (S)</div>
+        <div class="out-val" id="outSumVal">0</div>
+        <div class="out-name">XOR FOTONICO</div>
+      </div>
+      <div class="out-box" id="outCarry">
+        <div class="out-lbl">ACARREO (C)</div>
+        <div class="out-val" id="outCarryVal">0</div>
+        <div class="out-name">AND FOTONICO</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bit trace -->
+  <div class="card">
+    <div class="ch">&#x2B21; TRAZADO BINARIO</div>
+    <div style="display:grid;gap:.65rem;" id="tracePanel">
+      <div>
+        <div style="font-family:var(--fm);font-size:.58rem;color:var(--cc);margin-bottom:.3rem;">HAZ A</div>
+        <div class="btrace" id="trA"></div>
+      </div>
+      <div id="trBRow">
+        <div style="font-family:var(--fm);font-size:.58rem;color:var(--cv);margin-bottom:.3rem;">HAZ B</div>
+        <div class="btrace" id="trB"></div>
+      </div>
+      <div id="trCinRow" style="display:none;">
+        <div style="font-family:var(--fm);font-size:.58rem;color:var(--ca);margin-bottom:.3rem;">ACARREO IN</div>
+        <div class="btrace" id="trCin"></div>
+      </div>
+      <div>
+        <div style="font-family:var(--fm);font-size:.58rem;color:var(--cc);margin-bottom:.3rem;">SUMA (S = XOR)</div>
+        <div class="btrace" id="trSum"></div>
+      </div>
+      <div>
+        <div style="font-family:var(--fm);font-size:.58rem;color:var(--ca);margin-bottom:.3rem;">ACARREO (C = AND)</div>
+        <div class="btrace" id="trCout"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info -->
+  <div class="card" id="infoPanel">
+    <div class="ch">&#x2B21; FISICA</div>
+    <div id="infoBody"></div>
+  </div>
+
+</div>
+</main>
+
+
+<!-- PHYSICS RIGHT PANEL -->
+<div class="rp" id="physRight" style="display:none;">
+  <div class="card">
+    <div class="ch" style="color:#ff8899;">&#x2B21; CASCADA DE POTENCIA</div>
+    <div class="pwr-chain" id="pwrChain">
+      <div class="pwr-cell"><div class="pwr-clbl">&#x2014;</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ch">&#x2B21; LATENCIA REAL DEL SISTEMA</div>
+    <div class="lat-bar-wrap" id="latBars"></div>
+    <div style="margin-top:.7rem;display:flex;justify-content:space-between;">
+      <span style="font-family:var(--fm);font-size:.6rem;color:var(--tx2);" id="latTotal">&#x2014;</span>
+      <span style="font-family:var(--fm);font-size:.6rem;color:var(--cr);" id="latCpu">&#x2014;</span>
+    </div>
+    <div style="margin-top:.35rem;font-family:var(--fd);font-size:.65rem;color:var(--ca);text-align:center;" id="sysRatio">&#x2014;</div>
+    <div class="phys-note">El cristal procesa en 0.001 ns (a velocidad c), pero PCIe + conversi&#xF3;n E/O domina la latencia total. La ventaja real es <strong>energ&#xED;a y paralelismo</strong>, no solo velocidad.</div>
+  </div>
+  <div class="card">
+    <div class="ch">&#x2B21; EFICIENCIA ENERGÉTICA</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.3rem;">
+      <div class="stat-b"><div class="stat-v" style="color:var(--cr);font-size:.75rem;">400W</div><div class="stat-l">GPU A100</div></div>
+      <div class="stat-b"><div class="stat-v" id="physPwr" style="font-size:.75rem;">&#x2014;</div><div class="stat-l">OPU-1U (proyectado)</div></div>
+      <div class="stat-b"><div class="stat-v" id="physSaving" style="color:var(--cc);font-size:.75rem;">&#x2014;</div><div class="stat-l">Ahorro energético</div></div>
+      <div class="stat-b"><div class="stat-v" id="physSnr" style="color:var(--cv);font-size:.75rem;">&#x2014;</div><div class="stat-l">SNR señal</div></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>OptiLUN v3.0 &mdash; Cristales Logicos Fotonicos Encadenados</span>
+  <span>Half Adder &middot; Full Adder &middot; ALU 4-bit Fotonica</span>
+  <span>Prototipo Conceptual 2026</span>
+</footer>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  OptiLUN v3.0 — Cristales Encadenados
+//  Simula la cadena física de cristales para construir
+//  semisumadores y sumadores completos fotónicos
+// ═══════════════════════════════════════════════════════════════
+
+// ── Starfield background ────────────────────────────────────────
+(function(){
+  const c=document.getElementById('bgc'), cx=c.getContext('2d');
+  const stars=Array.from({length:180},()=>({
+    x:Math.random()*window.innerWidth, y:Math.random()*window.innerHeight,
+    r:Math.random()*1.2, a:Math.random()*.6+.1, v:Math.random()*.003+(Math.random()<.5?1:-1)*.001
+  }));
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  (function loop(){
+    cx.fillStyle='#050d1a'; cx.fillRect(0,0,c.width,c.height);
+    for(const s of stars){
+      s.a+=s.v; if(s.a>0.75||s.a<0.05) s.v*=-1;
+      cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      cx.fillStyle=`rgba(200,230,255,${s.a.toFixed(2)})`; cx.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+// ── Main Canvas ────────────────────────────────────────────────
+const MC=document.getElementById('mc'), ctx=MC.getContext('2d');
+function resizeMC(){
+  const r=MC.parentElement.getBoundingClientRect();
+  MC.width=Math.floor(r.width); MC.height=Math.max(560,Math.floor(r.height)||560);
+}
+resizeMC(); window.addEventListener('resize',()=>{resizeMC();drawScene();});
+
+// ── Application State ──────────────────────────────────────────
+const ST={
+  mode:'gate', gate:'AND',
+  A:0, B:0, Cin:0,
+  rays:[], crystals:[], pulses:{},
+  cycles:0, photons:0, gates:0,
+  animating:false
+};
+
+// ── Crystal palette ────────────────────────────────────────────
+const GINFO={
+  AND:{color:'#00ffcc',shape:'diamond',label:'AND',sub:'Interferencia Constructiva'},
+  OR: {color:'#a855f7',shape:'hex',    label:'OR', sub:'Reunion de Haces'},
+  NOT:{color:'#f59e0b',shape:'prism',  label:'NOT',sub:'Inversion de Fase 180°'},
+  XOR:{color:'#ff4466',shape:'mach',   label:'XOR',sub:'Mach-Zehnder'}
+};
+
+// ── Draw single crystal ────────────────────────────────────────
+function drawXtal(key,x,y,size,active,pulse,label,sublabel){
+  const g=GINFO[key], col=g.color;
+  const W=size*.9, H=size*.75;
+  ctx.save();
+  if(active||pulse>0){ctx.shadowColor=col;ctx.shadowBlur=22+pulse*35;}
+  ctx.beginPath();
+  const sh=g.shape;
+  if(sh==='diamond'){
+    ctx.moveTo(x,y-H);ctx.lineTo(x+W,y);ctx.lineTo(x,y+H);ctx.lineTo(x-W,y);ctx.closePath();
+  } else if(sh==='hex'){
+    for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;ctx.lineTo(x+W*Math.cos(a),y+H*Math.sin(a));}
+    ctx.closePath();
+  } else if(sh==='prism'){
+    ctx.moveTo(x,y-H);ctx.lineTo(x+W,y+H);ctx.lineTo(x-W,y+H);ctx.closePath();
+  } else {
+    ctx.moveTo(x,y-H);ctx.lineTo(x+W*.75,y);ctx.lineTo(x,y+H);ctx.lineTo(x-W*.75,y);ctx.closePath();
+  }
+  const ba=active?0.4:0.09;
+  const grd=ctx.createRadialGradient(x,y-H*.2,0,x,y,Math.max(W,H)*1.4);
+  grd.addColorStop(0,col+Math.floor((ba+(pulse||0)*.28)*255).toString(16).padStart(2,'0'));
+  grd.addColorStop(1,col+'06');
+  ctx.fillStyle=grd; ctx.fill();
+  ctx.strokeStyle=col+(active?'cc':'44');ctx.lineWidth=active?2:1;ctx.stroke();
+  ctx.shadowBlur=0;ctx.strokeStyle=col+(active?'33':'15');ctx.lineWidth=0.5;
+  ctx.beginPath();ctx.moveTo(x,y-H);ctx.lineTo(x,y+H);ctx.moveTo(x-W,y);ctx.lineTo(x+W,y);ctx.stroke();
+  ctx.fillStyle=active?'#fff':col+'cc';
+  ctx.font=`bold ${Math.min(size*.18,13)}px 'Orbitron',sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor=col;ctx.shadowBlur=active?12:3;
+  ctx.fillText(label||g.label,x,y);
+  const sl=sublabel||g.sub;
+  ctx.fillStyle=col+(active?'aa':'55');ctx.font=`7px 'JetBrains Mono',monospace`;
+  ctx.shadowBlur=0;ctx.fillText(sl,x,y+H+13);
+  if(pulse>0){
+    ctx.beginPath();ctx.arc(x,y,Math.max(W,H)*(1+pulse*.65),0,Math.PI*2);
+    ctx.strokeStyle=col+Math.floor(pulse*90).toString(16).padStart(2,'0');
+    ctx.lineWidth=1.5;ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ── Draw grid ──────────────────────────────────────────────────
+function drawGrid(){
+  const W=MC.width,H=MC.height;
+  ctx.save();ctx.strokeStyle='rgba(0,212,255,0.03)';ctx.lineWidth=0.5;
+  for(let x=0;x<W;x+=44){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=44){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  ctx.restore();
+}
+
+// ── Draw a wire/path between two points ────────────────────────
+function drawWire(x1,y1,x2,y2,color,active,dashed){
+  ctx.save();
+  ctx.strokeStyle=(color||'#00d4ff')+(active?'55':'18');
+  ctx.lineWidth=active?1.5:0.8;
+  if(dashed)ctx.setLineDash([5,10]);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.setLineDash([]);ctx.restore();
+}
+
+// ── Draw arrow label ────────────────────────────────────────────
+function drawLabel(txt,x,y,color,size){
+  ctx.save();ctx.font=`${size||9}px 'JetBrains Mono',monospace`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=(color||'#00d4ff')+(size?'ff':'99');
+  ctx.shadowColor=color||'#00d4ff';ctx.shadowBlur=4;
+  ctx.fillText(txt,x,y);ctx.restore();
+}
+
+// ── Ray/Photon class ───────────────────────────────────────────
+class Ray{
+  constructor(x,y,tx,ty,col,opts={}){
+    this.x=x;this.y=y;this.tx=tx;this.ty=ty;this.col=col;
+    this.spd=(opts.spd||4.5)+Math.random()*1.5;
+    this.done=false;this.trail=[];this.sz=opts.sz||2.5;
+    this.onDone=opts.onDone||null;this.lbl=opts.lbl||'';
+    this.ghost=opts.ghost||false;
+  }
+  update(){
+    this.trail.push({x:this.x,y:this.y});
+    if(this.trail.length>32)this.trail.shift();
+    const dx=this.tx-this.x,dy=this.ty-this.y,d=Math.hypot(dx,dy);
+    if(d<this.spd*1.3){this.done=true;if(this.onDone)this.onDone();return;}
+    this.x+=dx/d*this.spd;this.y+=dy/d*this.spd;
+  }
+  draw(){
+    if(this.ghost){
+      ctx.save();ctx.setLineDash([3,9]);
+      ctx.strokeStyle=this.col+'44';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(this.x,this.y);ctx.lineTo(this.tx,this.ty);ctx.stroke();
+      ctx.setLineDash([]);ctx.restore();return;
+    }
+    for(let i=0;i<this.trail.length;i++){
+      const t=this.trail[i],p=i/this.trail.length;
+      const g2=ctx.createRadialGradient(t.x,t.y,0,t.x,t.y,this.sz*2.2*p);
+      g2.addColorStop(0,this.col+Math.floor(p*.85*255).toString(16).padStart(2,'0'));
+      g2.addColorStop(1,this.col+'00');
+      ctx.beginPath();ctx.arc(t.x,t.y,this.sz*2.2*p,0,Math.PI*2);ctx.fillStyle=g2;ctx.fill();
+    }
+    if(this.trail.length>1){
+      const lt=this.trail[this.trail.length-1];
+      ctx.beginPath();ctx.moveTo(lt.x,lt.y);ctx.lineTo(this.x,this.y);
+      ctx.strokeStyle=this.col;ctx.lineWidth=this.sz;ctx.shadowColor=this.col;ctx.shadowBlur=7;ctx.stroke();ctx.shadowBlur=0;
+    }
+    const g=ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.sz*3);
+    g.addColorStop(0,'#fff');g.addColorStop(.35,this.col+'ee');g.addColorStop(1,this.col+'00');
+    ctx.beginPath();ctx.arc(this.x,this.y,this.sz*3,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    if(this.lbl){
+      ctx.fillStyle=this.col;ctx.font='bold 8px "JetBrains Mono",monospace';
+      ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(this.lbl,this.x,this.y-9);
+    }
+  }
+}
+
+// ── Active pulse map ───────────────────────────────────────────
+const pulses={};
+function setPulse(id,v){pulses[id]=v;}
+function getPulse(id){return pulses[id]||0;}
+function tickPulses(){for(const k in pulses)if(pulses[k]>0)pulses[k]=Math.max(0,pulses[k]-.028);}
+
+// ── Active crystal set ─────────────────────────────────────────
+const activeXtals=new Set();
+
+// ── Layouts ─────────────────────────────────────────────────────
+function getLayout(){
+  const W=MC.width,H=MC.height,CX=W/2,CY=H/2;
+  const m=ST.mode;
+  if(m==='gate'){
+    return {
+      crystals:[{id:'G',key:ST.gate,x:CX,y:CY,sz:80}],
+      wires:[
+        {x1:40,y1:CY-55,x2:CX-74,y2:CY,col:'#00ffcc',lbl:'A',lblY:CY-70},
+        {x1:40,y1:CY+55,x2:CX-74,y2:CY,col:'#a855f7',lbl:'B',lblY:CY+70,hideIfNot:'B'},
+        {x1:CX+74,y1:CY,x2:W-30,y2:CY,col:'#ffffff',lbl:'OUT',lblY:CY-14,output:true},
+      ]
+    };
+  }
+  if(m==='ha'){
+    // Half Adder: XOR → SUM, AND → CARRY, side by side
+    const xXOR=CX-120, xAND=CX+120, yC=CY;
+    return {
+      crystals:[
+        {id:'XOR',key:'XOR',x:xXOR,y:yC,sz:72},
+        {id:'AND',key:'AND',x:xAND,y:yC,sz:72},
+      ],
+      wires:[
+        // A to both
+        {x1:30,y1:yC-65,x2:xXOR-65,y2:yC-15,col:'#00ffcc',lbl:'A'},
+        {x1:30,y1:yC-65,x2:xAND-65,y2:yC-15,col:'#00ffcc'},
+        // B to both
+        {x1:30,y1:yC+65,x2:xXOR-65,y2:yC+15,col:'#a855f7',lbl:'B'},
+        {x1:30,y1:yC+65,x2:xAND-65,y2:yC+15,col:'#a855f7'},
+        // XOR → SUM out
+        {x1:xXOR+65,y1:yC,x2:W-30,y2:yC-55,col:'#00ffcc',lbl:'SUMA(S)',output:'S'},
+        // AND → CARRY out
+        {x1:xAND+65,y1:yC,x2:W-30,y2:yC+55,col:'#f59e0b',lbl:'CARRY(C)',output:'C'},
+      ]
+    };
+  }
+  if(m==='fa'){
+    // Full Adder: HA1 (XOR1+AND1) → HA2 (XOR2+AND2) → OR → outputs
+    const x1=CX-220,x2=CX-60,x3=CX+60,x4=CX+200,y1=CY-70,y2=CY+70,yM=CY;
+    return {
+      crystals:[
+        {id:'XOR1',key:'XOR',x:x1,y:yM,sz:58,sub:'HA1-XOR'},
+        {id:'AND1',key:'AND',x:x2,y:yM,sz:58,sub:'HA1-AND'},
+        {id:'XOR2',key:'XOR',x:x3,y:yM,sz:58,sub:'HA2-XOR'},
+        {id:'AND2',key:'AND',x:x4-30,y:y2,sz:58,sub:'HA2-AND'},
+        {id:'OR',  key:'OR', x:x4+10,y:yM,sz:58,sub:'CARRY OR'},
+      ],
+      wires:[
+        {x1:12,y1:yM-50,x2:x1-52,y2:yM-10,col:'#00ffcc',lbl:'A'},
+        {x1:12,y1:yM+50,x2:x1-52,y2:yM+10,col:'#a855f7',lbl:'B'},
+        {x1:12,y1:yM,x2:x1-52,y2:yM,col:'#f59e0b',lbl:'Cin'},
+        // XOR1 → XOR2 (sum bit)
+        {x1:x1+52,y1:yM,x2:x3-52,y2:yM,col:'#ff4466'},
+        // AND1 → OR
+        {x1:x2+52,y1:yM,x2:x4+10-52,y2:yM,col:'#00ffcc',dashed:true},
+        // XOR2 → SUM out
+        {x1:x3+52,y1:yM,x2:W-20,y2:yM-45,col:'#00ffcc',lbl:'SUMA',output:'S'},
+        // AND2 → OR
+        {x1:x4-30+52,y1:y2,x2:x4+10,y2:yM+52,col:'#f59e0b',dashed:true},
+        // OR → CARRY out
+        {x1:x4+10+52,y1:yM,x2:W-20,y2:yM+45,col:'#f59e0b',lbl:'CARRY',output:'C'},
+      ]
+    };
+  }
+  // ALU 4-bit: show 4 Full Adder columns
+  if(m==='alu'){
+    const FA=[];
+    const spacing=(W-80)/4;
+    for(let i=0;i<4;i++){
+      const bx=50+i*spacing+spacing/2;
+      FA.push({id:`FA${i}`,key:'XOR',x:bx,y:CY,sz:55,sub:`BIT ${i}`});
+    }
+    return {crystals:FA,wires:[]};
+  }
+  // Physics mode: 5-crystal chain for power cascade demo
+  if(m==='phys'){
+    const n=5,sp=(W-120)/(n+1);
+    const cr=[];
+    const gates=['AND','XOR','AND','XOR','OR'];
+    for(let i=0;i<n;i++)cr.push({id:`P${i}`,key:gates[i],x:60+sp*(i+1),y:CY,sz:60});
+    return {crystals:cr,wires:[]};
+  }
+  return {crystals:[],wires:[]};
+}
+
+// ── Draw wires (static) ────────────────────────────────────────
+function drawWires(wires){
+  for(const w of wires){
+    if(w.hideIfNot==='B'&&ST.gate==='NOT')continue;
+    drawWire(w.x1,w.y1,w.x2,w.y2,w.col,false,w.dashed);
+    if(w.lbl){
+      const mx=(w.x1+w.x2)/2,my=(w.y1+w.y2)/2;
+      drawLabel(w.lbl,mx,my-10,w.col,8);
+    }
+  }
+}
+
+// ── Draw IO markers ─────────────────────────────────────────────
+function drawIO(layout){
+  const W=MC.width;
+  ctx.save();
+  ctx.font='9px "JetBrains Mono",monospace';
+  ctx.textBaseline='middle';
+  // Input markers left side
+  const inputs=[{lbl:'A',y:null,col:'#00ffcc'},{lbl:'B',y:null,col:'#a855f7'},{lbl:'Cin',y:null,col:'#f59e0b'}];
+  // Find wire labels
+  for(const w of layout.wires){
+    for(const inp of inputs){if(w.lbl===inp.lbl){inp.y=w.y1;break;}}
+  }
+  for(const inp of inputs){
+    if(!inp.y)continue;
+    ctx.fillStyle=inp.col+'99';ctx.textAlign='left';
+    ctx.fillText(inp.lbl+'='+ST[inp.lbl],12,inp.y);
+  }
+  // Output markers
+  for(const w of layout.wires){
+    if(w.output){
+      const val=w.output==='S'?ST._outS:ST._outC;
+      ctx.fillStyle=(val?'#00ffcc':'rgba(255,255,255,0.2)');
+      ctx.textAlign='right';
+      ctx.fillText((w.lbl||w.output)+'='+(val||0),W-8,w.y2||w.y1);
+    }
+  }
+  ctx.restore();
+}
+
+// ── Compute logic ──────────────────────────────────────────────
+function computeGate(key,a,b){
+  if(key==='AND')return a&&b?1:0;
+  if(key==='OR')return a||b?1:0;
+  if(key==='NOT')return a?0:1;
+  if(key==='XOR')return a!==b?1:0;
+  return 0;
+}
+function computeMode(){
+  const A=ST.A,B=ST.B,Cin=ST.Cin;
+  if(ST.mode==='gate'){
+    const out=computeGate(ST.gate,A,B);
+    ST._outS=out; ST._outC=0; return {S:out,C:0};
+  }
+  if(ST.mode==='ha'){
+    return {S:computeGate('XOR',A,B),C:computeGate('AND',A,B)};
+  }
+  if(ST.mode==='fa'){
+    const s1=computeGate('XOR',A,B);
+    const c1=computeGate('AND',A,B);
+    const s2=computeGate('XOR',s1,Cin);
+    const c2=computeGate('AND',s1,Cin);
+    return {S:s2,C:computeGate('OR',c1,c2)};
+  }
+  if(ST.mode==='alu'){
+    // 4-bit ripple carry adder
+    const aluA=parseInt(document.getElementById('aluA')?.value||'0')||0;
+    const aluB=parseInt(document.getElementById('aluB')?.value||'0')||0;
+    const res=aluA+aluB;
+    return {S:res,C:res>15?1:0,aluResult:res};
+  }
+  return {S:0,C:0};
+}
+
+// ── Fire photon sequence ───────────────────────────────────────
+function firePhotons(){
+  ST.rays=[];
+  for(const k in pulses)pulses[k]=0;
+  activeXtals.clear();
+
+  const layout=getLayout();
+  const result=computeMode();
+  ST._outS=result.S; ST._outC=result.C;
+
+  const W=MC.width;
+  const opColors={A:'#00ffcc',B:'#a855f7',Cin:'#f59e0b'};
+  let delay=0;
+  let totalRays=0;
+
+  // Send input rays along wires
+  for(const w of layout.wires){
+    if(w.output)continue;
+    if(w.hideIfNot==='B'&&ST.gate==='NOT')continue;
+    // Determine if this wire carries a signal
+    const src=w.lbl&&['A','B','Cin'].includes(w.lbl)?w.lbl:null;
+    const hasSignal=src?ST[src]:true; // internal wires always fire
+    if(!hasSignal)continue;
+
+    const col=src?opColors[src]:(w.col||'#00d4ff');
+    const d=delay;
+    setTimeout(()=>{
+      const r=new Ray(w.x1,w.y1,w.x2,w.y2,col,{lbl:w.lbl||''});
+      // When this ray hits crystal, pulse it
+      r.onDone=()=>{
+        // find which crystal is near this endpoint
+        for(const xtal of layout.crystals){
+          const dx=xtal.x-w.x2,dy=xtal.y-w.y2;
+          if(Math.hypot(dx,dy)<xtal.sz*1.2){
+            activeXtals.add(xtal.id);
+            pulses[xtal.id]=1;
+          }
+        }
+        ST.photons++;document.getElementById('stF').textContent=ST.photons;
+      };
+      ST.rays.push(r);totalRays++;
+    }, d);
+    delay+=160;
+  }
+
+  // After all input rays arrive, fire output rays
+  const outputDelay=delay+400;
+  for(const w of layout.wires){
+    if(!w.output)continue;
+    const isS=w.output==='S', isC=w.output==='C';
+    const val=isS?result.S:result.C;
+    if(!val)continue;
+    const col=isS?'#00ffcc':'#f59e0b';
+    setTimeout(()=>{
+      const lastXtal=layout.crystals[layout.crystals.length-(isC?1:2)]||layout.crystals[layout.crystals.length-1];
+      const sx=lastXtal?lastXtal.x:w.x1, sy=lastXtal?lastXtal.y:w.y1;
+      const r=new Ray(w.x1||sx,w.y1||sy,w.x2,w.y2,col,{sz:3,lbl:w.lbl||''});
+      r.onDone=()=>{
+        // Show outputs
+        updateOutputDisplay(result);
+        updateBitTrace(result);
+        ST.cycles++;ST.gates=layout.crystals.length;
+        document.getElementById('stC').textContent=ST.cycles;
+        document.getElementById('stG').textContent=ST.gates;
+        document.getElementById('stT').textContent=(Math.random()*.3+.05).toFixed(3)+' ps';
+        document.getElementById('cvSt').textContent=buildStatusStr(result);
+      };
+      ST.rays.push(r);
+    }, outputDelay+(isC?200:0));
+  }
+
+  buildTruthTable();
+}
+
+function buildStatusStr(res){
+  const m=ST.mode;
+  if(m==='gate')return `${ST.gate}: A=${ST.A} → OUT=${res.S}`;
+  if(m==='ha')return `Half Adder: A=${ST.A} B=${ST.B} → S=${res.S} C=${res.C}`;
+  if(m==='fa')return `Full Adder: A=${ST.A} B=${ST.B} Cin=${ST.Cin} → S=${res.S} Cout=${res.C}`;
+  return '';
+}
+
+// ── Update output display ──────────────────────────────────────
+function updateOutputDisplay(res){
+  const sv=document.getElementById('outSumVal');
+  const cv=document.getElementById('outCarryVal');
+  const sb=document.getElementById('outSum');
+  const cb=document.getElementById('outCarry');
+  sv.textContent=res.S;sv.className='out-val'+(res.S?' on-cyan':'');
+  sb.className='out-box'+(res.S?' lit-cyan':'');
+  if(ST.mode!=='gate'){
+    cv.textContent=res.C;cv.className='out-val'+(res.C?' on-amber':'');
+    cb.className='out-box'+(res.C?' lit-amber':'');
+  } else {
+    cv.textContent='—';cv.className='out-val';cb.className='out-box';
+  }
+}
+
+// ── Update bit trace panel ─────────────────────────────────────
+function renderBits(id,val,cls){
+  const el=document.getElementById(id);if(!el)return;
+  el.innerHTML='';
+  const bits=(typeof val==='number'?val.toString(2).padStart(8,'0'):String(val));
+  for(const b of bits){
+    const d=document.createElement('div');
+    d.className='bcell '+(b==='1'?cls:'b-zero');
+    d.textContent=b;el.appendChild(d);
+  }
+}
+function updateBitTrace(res){
+  renderBits('trA',ST.A,'b-one');
+  renderBits('trB',ST.B,'b-one');
+  renderBits('trCin',ST.Cin,'b-one');
+  renderBits('trSum',res.S,'b-sum');
+  renderBits('trCout',res.C,'b-carry');
+}
+
+// ── Build truth table ──────────────────────────────────────────
+function buildTruthTable(){
+  const head=document.getElementById('ttHead');
+  const body=document.getElementById('ttBody');
+  head.innerHTML='';body.innerHTML='';
+  const m=ST.mode;
+  const th=document.createElement('tr');
+
+  if(m==='gate'){
+    const cols=ST.gate==='NOT'?['A','OUT']:['A','B','OUT'];
+    cols.forEach(c=>{const t=document.createElement('th');t.textContent=c;th.appendChild(t);});
+    head.appendChild(th);
+    const rows=ST.gate==='NOT'?[[0],[1]]:[[0,0],[0,1],[1,0],[1,1]];
+    rows.forEach(r=>{
+      const out=computeGate(ST.gate,...r);
+      const tr=document.createElement('tr');
+      const isHL=r[0]===ST.A&&(r[1]===undefined||r[1]===ST.B);
+      if(isHL)tr.className='hl';
+      r.forEach(v=>{const td=document.createElement('td');td.className=v?'b1':'b0';td.textContent=v;tr.appendChild(td);});
+      const td=document.createElement('td');td.className=out?'b1':'b0';td.textContent=out;tr.appendChild(td);
+      body.appendChild(tr);
+    });
+  } else if(m==='ha'){
+    ['A','B','S','C'].forEach(c=>{const t=document.createElement('th');t.textContent=c;th.appendChild(t);});
+    head.appendChild(th);
+    [[0,0],[0,1],[1,0],[1,1]].forEach(([a,b])=>{
+      const S=computeGate('XOR',a,b),C=computeGate('AND',a,b);
+      const tr=document.createElement('tr');
+      if(a===ST.A&&b===ST.B)tr.className='hl';
+      [a,b].forEach(v=>{const td=document.createElement('td');td.className=v?'b1':'b0';td.textContent=v;tr.appendChild(td);});
+      const ts=document.createElement('td');ts.className=S?'b1':'b0';ts.textContent=S;tr.appendChild(ts);
+      const tc=document.createElement('td');tc.className=C?'bca':'b0';tc.textContent=C;tr.appendChild(tc);
+      body.appendChild(tr);
+    });
+  } else if(m==='fa'){
+    ['A','B','Cin','S','Cout'].forEach(c=>{const t=document.createElement('th');t.textContent=c;th.appendChild(t);});
+    head.appendChild(th);
+    for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let cin=0;cin<2;cin++){
+      const s1=computeGate('XOR',a,b),c1=computeGate('AND',a,b);
+      const S=computeGate('XOR',s1,cin),C=computeGate('OR',c1,computeGate('AND',s1,cin));
+      const tr=document.createElement('tr');
+      if(a===ST.A&&b===ST.B&&cin===ST.Cin)tr.className='hl';
+      [a,b,cin].forEach(v=>{const td=document.createElement('td');td.className=v?'b1':'b0';td.textContent=v;tr.appendChild(td);});
+      const ts=document.createElement('td');ts.className=S?'b1':'b0';ts.textContent=S;tr.appendChild(ts);
+      const tc=document.createElement('td');tc.className=C?'bca':'b0';tc.textContent=C;tr.appendChild(tc);
+      body.appendChild(tr);
+    }
+  }
+}
+
+// ── Info panel ─────────────────────────────────────────────────
+const INFO={
+  gate:{
+    AND:`<div class="info-box"><div class="ib-t">INTERFERENCIA CONSTRUCTIVA</div><div class="ib-b">Umbral de activacion: requiere dos fotones simultaneos. Un solo foton no cambia el indice de refraccion del cristal.</div></div>`,
+    OR:`<div class="info-box"><div class="ib-t">BEAM SPLITTER SEMITRANSPARENTE</div><div class="ib-b">Cualquier foton que llega pasa. El cristal actua como punto de reunion de haces opticos.</div></div>`,
+    NOT:`<div class="info-box"><div class="ib-t">EFECTO KERR — INVERSION DE FASE</div><div class="ib-b">El foton A modifica el indice de refraccion, desviando el haz de referencia interno. Sin A, la referencia pasa libre: OUT=1.</div></div>`,
+    XOR:`<div class="info-box"><div class="ib-t">INTERFEROMETRO MACH-ZEHNDER</div><div class="ib-b">El haz se divide en dos brazos. La diferencia de fase determina la salida: constructiva si A≠B, destructiva si A=B.</div></div>`
+  },
+  ha:`<div class="info-box"><div class="ib-t">SEMI-SUMADOR OPTICO</div><div class="ib-b">Dos cristales en paralelo: XOR para la SUMA, AND para el ACARREO. El haz de entrada se divide (beam splitter) antes de llegar a ambos cristales.</div></div><div class="info-box"><div class="ib-t">PRIMER CIRCUITO COMPLETO</div><div class="ib-b">Este es el primer circuito logico real: dos cristales encadenados pueden sumar bits binarios. La base de toda aritmetica digital.</div></div>`,
+  fa:`<div class="info-box"><div class="ib-t">SUMADOR COMPLETO (5 CRISTALES)</div><div class="ib-b">HA1 (XOR+AND) suma A+B. HA2 (XOR+AND) suma el resultado con Cin. OR combina los acarreos. Total: 5 cristales para sumar 3 bits.</div></div><div class="info-box"><div class="ib-t">ACARREO EN CASCADA</div><div class="ib-b">El Carry Out de este sumador se conecta al Cin del siguiente bit. Asi se construye el sumador de n-bits encadenando Full Adders.</div></div>`,
+  alu:`<div class="info-box"><div class="ib-t">ALU 4-BIT FOTONICA</div><div class="ib-b">4 Full Adders encadenados. Cada bit es un foton independiente. Los carries viajan como haces de luz entre cristales.</div></div>`
+};
+function updateInfo(){
+  const m=ST.mode;
+  const ib=document.getElementById('infoBody');
+  if(m==='gate')ib.innerHTML=INFO.gate[ST.gate]||'';
+  else ib.innerHTML=INFO[m]||'';
+}
+
+// ── Main render loop ────────────────────────────────────────────
+function drawScene(){
+  ctx.clearRect(0,0,MC.width,MC.height);
+  drawGrid();
+  tickPulses();
+  const layout=getLayout();
+  drawWires(layout.wires);
+  for(const xtal of layout.crystals){
+    drawXtal(xtal.key,xtal.x,xtal.y,xtal.sz,activeXtals.has(xtal.id),getPulse(xtal.id),xtal.label,xtal.sub);
+  }
+  for(let i=ST.rays.length-1;i>=0;i--){
+    const r=ST.rays[i];r.update();r.draw();
+    if(r.done)ST.rays.splice(i,1);
+  }
+  drawIO(layout);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  FÍSICA REAL — Power cascade, EDFA, latency waterfall
+// ══════════════════════════════════════════════════════════════
+const GATE_LOSS_DB = { AND: 7.5, XOR: 4.5, NOT: 5.0, OR: 3.0 };
+const PROP_LOSS_DB = 0.5;
+
+const PHY={inputPower:10,lossPerc:60,threshold:2,temp:25,edfa:true,fanout:true,noise:false,directOptical:false,stages:[]};
+
+function computePhysics(){
+  const layout=getLayout();
+  const n=layout.crystals.length||5;
+  PHY.stages=[];
+  let pwr=PHY.inputPower;
+  let pwr_dbm=10*Math.log10(pwr);
+  if(PHY.fanout) pwr_dbm -= 3.0; // -3dB fanout split
+  pwr = Math.pow(10, pwr_dbm/10);
+  PHY.stages.push({type:'in',pwr,label:'IN'});
+  
+  const scale = PHY.lossPerc / 60;
+  
+  for(let i=0;i<n;i++){
+    const key = layout.crystals[i]?layout.crystals[i].key:'AND';
+    const loss_db = GATE_LOSS_DB[key] || 5.0;
+    let thermal_loss_db = 0;
+    if(PHY.noise){
+      thermal_loss_db = Math.abs(PHY.temp-25)*0.15 + Math.random()*0.2;
+    }
+    pwr_dbm -= ((loss_db + PROP_LOSS_DB) * scale + thermal_loss_db);
+    pwr = Math.pow(10, pwr_dbm/10);
+    const below = pwr < PHY.threshold;
+    PHY.stages.push({type:'crystal',pwr,below,label:key});
+    
+    if(PHY.edfa && below && i<n-1){
+      // Gain of +15dB up to inputPower * 1.1 saturation
+      const gain_db = 15.0;
+      pwr_dbm = Math.min(10*Math.log10(PHY.inputPower*1.1), pwr_dbm + gain_db);
+      pwr = Math.pow(10, pwr_dbm/10);
+      PHY.stages.push({type:'edfa',pwr,label:'EDFA'});
+    }
+  }
+  PHY.stages.push({type:'out',pwr,label:'OUT'});
+}
+
+function drawPhysicsOverlay(){
+  computePhysics();
+  const W=MC.width,H=MC.height,CY=H/2;
+  const layout=getLayout();
+  const n=layout.crystals.length||5;
+
+  // Input/Output guide wires
+  if(n>0){
+    const first=layout.crystals[0],last=layout.crystals[n-1];
+    ctx.save();
+    // Input wire
+    const inStage=PHY.stages[0];
+    ctx.strokeStyle='#00ffcc44';ctx.lineWidth=1.5;ctx.setLineDash([5,10]);
+    ctx.beginPath();ctx.moveTo(18,CY);ctx.lineTo(first.x-first.sz-2,CY);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#00ffcc88';ctx.font='8px "JetBrains Mono",monospace';ctx.textAlign='center';
+    ctx.fillText('IN: '+inStage.pwr.toFixed(1)+'mW',40,CY-12);
+    if(PHY.fanout){
+      ctx.fillStyle='rgba(245,158,11,0.7)';ctx.font='7px "JetBrains Mono",monospace';
+      ctx.fillText('÷2 fanout (−3dB)',40,CY+14);
+    }
+    // Output wire
+    const outStage=PHY.stages[PHY.stages.length-2]||{pwr:0,below:true};
+    const outCol=outStage.below?'#ff4466':'#00ffcc';
+    ctx.strokeStyle=outCol+'44';ctx.lineWidth=1.5;ctx.setLineDash([5,10]);
+    ctx.beginPath();ctx.moveTo(last.x+last.sz+2,CY);ctx.lineTo(W-18,CY);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=outCol+'99';ctx.font='8px "JetBrains Mono",monospace';
+    ctx.textAlign='center';
+    ctx.fillText('OUT: '+outStage.pwr.toFixed(2)+'mW',W-44,CY-12);
+    if(outStage.below)ctx.fillText('⚠ BAJO UMBRAL',W-44,CY+14);
+    ctx.restore();
+  }
+
+  // Inter-crystal wires with power coloring (handles dynamic EDFAs)
+  ctx.save();
+  for(let i=0; i<n-1; i++){
+    const a = layout.crystals[i], b = layout.crystals[i+1];
+    if(!a || !b) continue;
+    
+    let crystalStages = [];
+    PHY.stages.forEach((s, idx) => { if(s.type === 'crystal') crystalStages.push({stage: s, index: idx}); });
+    
+    const aStageInfo = crystalStages[i];
+    const bStageInfo = crystalStages[i+1];
+    
+    if(!aStageInfo || !bStageInfo) continue;
+    
+    // Check if there is an EDFA between them
+    let edfaStage = null;
+    for(let idx = aStageInfo.index + 1; idx < bStageInfo.index; idx++) {
+      if(PHY.stages[idx].type === 'edfa') {
+        edfaStage = PHY.stages[idx];
+        break;
+      }
+    }
+    
+    if(edfaStage) {
+      // Draw wire to EDFA
+      const ex = (a.x + b.x) / 2;
+      const col1 = aStageInfo.stage.below ? '#ff446644' : '#00ffcc44';
+      ctx.strokeStyle = col1; ctx.lineWidth = 1.5; ctx.setLineDash([4,9]);
+      ctx.beginPath(); ctx.moveTo(a.x + a.sz + 2, CY); ctx.lineTo(ex - 16, CY); ctx.stroke();
+      
+      // Draw wire from EDFA to next crystal
+      const col2 = '#00ffcc44';
+      ctx.strokeStyle = col2; ctx.lineWidth = 1.5; ctx.setLineDash([4,9]);
+      ctx.beginPath(); ctx.moveTo(ex + 16, CY); ctx.lineTo(b.x - b.sz - 2, CY); ctx.stroke();
+    } else {
+      // Draw wire directly
+      const col = aStageInfo.stage.below ? '#ff446644' : '#00ffcc44';
+      ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([4,9]);
+      ctx.beginPath(); ctx.moveTo(a.x + a.sz + 2, CY); ctx.lineTo(b.x - b.sz - 2, CY); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+
+  // Power bars under crystals + EDFA blocks
+  let crystalCount=0;
+  PHY.stages.forEach((st)=>{
+    if(st.type==='in'||st.type==='out')return;
+    if(st.type==='edfa'){
+      // Draw EDFA between last crystal and next
+      const prevX=crystalCount>0&&layout.crystals[crystalCount-1]?layout.crystals[crystalCount-1].x:0;
+      const nextX=layout.crystals[crystalCount]?layout.crystals[crystalCount].x:prevX+80;
+      const ex=(prevX+nextX)/2;
+      const ew=32,eh=44;
+      ctx.save();
+      ctx.fillStyle='rgba(0,212,255,0.1)';ctx.strokeStyle='rgba(0,212,255,0.5)';ctx.lineWidth=1.5;
+      ctx.shadowColor='#00d4ff';ctx.shadowBlur=10;
+      ctx.beginPath();ctx.roundRect(ex-ew/2,CY-eh/2,ew,eh,5);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+      ctx.fillStyle='#00d4ff';ctx.font='bold 6px "Orbitron",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.shadowColor='#00d4ff';ctx.shadowBlur=6;
+      ctx.fillText('EDFA',ex,CY-8);
+      ctx.font='6px "JetBrains Mono",monospace';ctx.fillStyle='rgba(0,212,255,0.8)';ctx.shadowBlur=0;
+      ctx.fillText('+20dB',ex,CY+5);
+      ctx.restore();
+      return;
+    }
+    // Crystal power bar
+    const xtal=layout.crystals[crystalCount];
+    if(!xtal){crystalCount++;return;}
+    const barH=46,barW=10;
+    const fill=Math.max(0,Math.min(st.pwr/PHY.inputPower,1));
+    const col=st.below?'#ff4466':(fill>0.5?'#00ffcc':'#f59e0b');
+    const bx=xtal.x-barW/2, by=xtal.y+xtal.sz+16;
+    ctx.save();
+    ctx.fillStyle='rgba(0,0,0,0.4)';
+    ctx.beginPath();ctx.roundRect(bx,by,barW,barH,3);ctx.fill();
+    ctx.fillStyle=col+(st.below?'cc':'99');ctx.shadowColor=col;ctx.shadowBlur=st.below?10:3;
+    ctx.beginPath();ctx.roundRect(bx,by+barH*(1-fill),barW,barH*fill,3);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle=col;ctx.font='bold 7px "JetBrains Mono",monospace';
+    ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillText(st.pwr.toFixed(1)+'mW',xtal.x,by+barH+5);
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='6px "JetBrains Mono",monospace';
+    ctx.fillText((-(10*Math.log10(st.pwr/PHY.inputPower)||0)).toFixed(1)+'dB',xtal.x,by+barH+15);
+    if(st.below){
+      ctx.fillStyle='#ff4466';ctx.font='bold 10px serif';
+      ctx.fillText('⚠',xtal.x,by-16);
+    }
+    ctx.restore();
+    crystalCount++;
+  });
+
+  // Thermal drift
+  if(PHY.noise&&Math.abs(PHY.temp-25)>1){
+    ctx.save();
+    ctx.fillStyle='rgba(255,68,102,0.65)';ctx.font='8px "JetBrains Mono",monospace';ctx.textAlign='center';
+    ctx.fillText('⚠ Δ temperatura '+Math.abs(PHY.temp-25).toFixed(1)+'°C → drift '+(Math.abs(PHY.temp-25)*2.1).toFixed(0)+' ciclos ópticos',W/2,H*.1);
+    ctx.restore();
+  }
+
+  // Update right panel
+  updatePhysicsUI();
+}
+
+function updatePhysicsUI(){
+  const pr=document.getElementById('physRight');
+  if(!pr||pr.style.display==='none')return;
+
+  // Latency waterfall (handles direct optical signal mode)
+  const isDirect = PHY.directOptical;
+  const lats=[
+    {n:'PCIe IN',  t: isDirect ? 0 : 5.0,  max:5.5, col:'#a855f7'},
+    {n:'E→O Conv', t: isDirect ? 0 : 0.10, max:0.3, col:'#00d4ff'},
+    {n:'CRISTAL',  t:0.001,max:0.01,col:'#00ffcc'},
+    {n:'O→E Conv', t: isDirect ? 0 : 0.05, max:0.15,col:'#00d4ff'},
+    {n:'ADC',      t: isDirect ? 0 : 0.5,  max:1.0, col:'#f59e0b'},
+    {n:'PCIe OUT', t: isDirect ? 0 : 5.0,  max:5.5, col:'#a855f7'},
+  ];
+  const total=lats.reduce((s,x)=>s+x.t,0);
+  document.getElementById('latBars').innerHTML=lats.map(s=>{
+    const pct=s.t > 0 ? (s.t/5.5*100).toFixed(1) : 0;
+    const isC=s.n==='CRISTAL';
+    const displayVal = s.t === 0 ? 'Bypassed' : (s.t<1?(s.t*1000).toFixed(0)+'ps':s.t.toFixed(1)+'ns');
+    const opacityStyle = s.t === 0 ? 'style="opacity:0.35;"' : '';
+    return `<div class="lat-row" ${opacityStyle}>
+      <div class="lat-name">${s.n}</div>
+      <div class="lat-bar-track"><div class="lat-bar-fill" style="width:${pct}%;background:${s.col};${isC?'box-shadow:0 0 5px '+s.col:''}"></div></div>
+      <div class="lat-val" style="color:${s.t === 0 ? 'rgba(255,255,255,0.3)' : s.col}">${displayVal}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('latTotal').textContent='Total: '+(total < 0.1 ? (total*1000).toFixed(0)+' ps' : total.toFixed(2)+' ns');
+  document.getElementById('latCpu').textContent='CPU i9: ~0.2 ns ALU';
+  
+  if(isDirect) {
+    document.getElementById('sysRatio').textContent='Sistema: '+(0.2/total).toFixed(0)+'× más RÁPIDO que CPU (Ventaja: Procesamiento óptico nativo sin conversión)';
+    document.getElementById('sysRatio').style.color = 'var(--cc)';
+  } else {
+    document.getElementById('sysRatio').textContent='Sistema: '+(total/0.2).toFixed(0)+'× más lento que CPU en latencia (pero ~15× más eficiente en energía)';
+    document.getElementById('sysRatio').style.color = 'var(--ca)';
+  }
+
+  // Power chain cells
+  const cStages=PHY.stages.filter(s=>s.type==='crystal'||s.type==='edfa');
+  document.getElementById('pwrChain').innerHTML=cStages.map(s=>{
+    if(s.type==='edfa')return `<div class="pwr-cell edfa-cell"><div class="pwr-clbl">EDFA</div><div class="pwr-cbar" style="height:24px;"><div class="pwr-cfill" style="height:100%;background:#00d4ff;"></div></div><div class="pwr-cval" style="color:#00d4ff">+15dB</div></div>`;
+    const fill=Math.max(0,Math.min(s.pwr/PHY.inputPower,1));
+    const col=s.below?'#ff4466':(fill>0.5?'#00ffcc':'#f59e0b');
+    const cls=s.below?'err-cell':(fill>0.5?'ok-cell':'warn-cell');
+    return `<div class="pwr-cell ${cls}">
+      <div class="pwr-clbl">${s.label}</div>
+      <div class="pwr-cbar"><div class="pwr-cfill" style="height:${(fill*100).toFixed(0)}%;background:${col};"></div></div>
+      <div class="pwr-cval" style="color:${col}">${s.pwr.toFixed(1)}<span style="font-size:.5rem">mW</span></div>
+    </div>`;
+  }).join('');
+
+  // Energy stats
+  const activeEdfas = PHY.stages.filter(s=>s.type==='edfa').length;
+  const edfaPower = activeEdfas * 2.5;
+  let opu_pwr = 0;
+  if(isDirect) {
+    opu_pwr = 2.0 + edfaPower; // Bypassed conversion power, only chassis logic + active EDFAs
+  } else {
+    const activeChans=64*(PHY.inputPower/50);
+    opu_pwr = 2.0 + (activeChans/64*28) + edfaPower;
+  }
+  const opu_pwr_str = opu_pwr.toFixed(1);
+  const saving=(((400-opu_pwr)/400)*100).toFixed(0);
+  const lastCrystal=PHY.stages.filter(s=>s.type==='crystal').pop();
+  const snr_db=lastCrystal?(10*Math.log10(lastCrystal.pwr/PHY.threshold)).toFixed(1):'—';
+  
+  document.getElementById('physPwr').textContent=opu_pwr_str+'W';
+  document.getElementById('physPwr').style.color=opu_pwr<10?'#00ffcc':(opu_pwr<30?'#f59e0b':'#ff4466');
+  document.getElementById('physSaving').textContent=saving+'%';
+  document.getElementById('physSnr').textContent=snr_db+' dB';
+
+  // Alert
+  const alertEl=document.getElementById('physAlertBox');
+  const broken=PHY.stages.some(s=>s.type==='crystal'&&s.below);
+  if(broken&&!PHY.edfa){
+    alertEl.className='phys-alert show err';
+    alertEl.textContent='⚠ Señal bajo umbral de activación — La cadena falla sin EDFA. Activa los amplificadores.';
+  } else if(broken&&PHY.edfa) {
+    alertEl.className='phys-alert show err';
+    alertEl.textContent='⚠ Umbral insostenible — Pérdidas excesivas superan la capacidad del EDFA.';
+  } else if(PHY.temp>28){
+    alertEl.className='phys-alert show warn';
+    alertEl.textContent='⚠ Temperatura '+PHY.temp.toFixed(1)+'°C — Drift de fase activo. Control Peltier necesario (±0.01°C).';
+  } else if(isDirect) {
+    alertEl.className='phys-alert show ok';
+    alertEl.textContent='✓ Óptico Nativo Activo — Procesando luz en fibra directamente. Cero conversión E/O.';
+  } else {
+    alertEl.className='phys-alert show ok';
+    alertEl.textContent='✓ Cadena saludable — Todos los cristales sobre umbral de activación';
+  }
+}
+
+(function loop(){drawScene();if(ST.mode==='phys')drawPhysicsOverlay();requestAnimationFrame(loop);})();
+
+// ── Mode switching ─────────────────────────────────────────────
+function switchMode(m){
+  ST.mode=m; ST.rays=[];
+  for(const k in pulses)pulses[k]=0; activeXtals.clear();
+  ST._outS=0;ST._outC=0;
+  const isPhys=(m==='phys');
+
+  document.querySelectorAll('.tab[data-mode]').forEach(t=>t.classList.toggle('active',t.dataset.mode===m));
+  document.getElementById('modeLabel').textContent='MODO: '+{gate:'COMPUERTA SIMPLE',ha:'SEMISUMADOR',fa:'SUMADOR COMPLETO',alu:'ALU 4-BIT',phys:'🔬 REALIDAD FÍSICA'}[m];
+  document.getElementById('cvLbl').textContent={
+    gate:'NUCLEO FOTONICO — COMPUERTA SIMPLE',
+    ha:'NUCLEO FOTONICO — SEMISUMADOR (XOR + AND)',
+    fa:'NUCLEO FOTONICO — SUMADOR COMPLETO (5 CRISTALES)',
+    alu:'NUCLEO FOTONICO — ALU 4-BIT (20 CRISTALES)',
+    phys:'CADENA FOTÓNICA — PÉRDIDAS REALES · EDFA · LATENCIA DE SISTEMA'
+  }[m];
+  document.getElementById('gateSel').style.display=(m==='gate')?'block':'none';
+  document.getElementById('physPanel').style.display=isPhys?'block':'none';
+  document.getElementById('rowCin').style.display=(m==='fa'||m==='alu')?'flex':'none';
+  document.getElementById('trCinRow').style.display=(m==='fa'||m==='alu')?'block':'none';
+  document.getElementById('rowB').style.display='flex';
+  const pr=document.getElementById('physRight');
+  const nr=document.getElementById('normalRight');
+  if(pr&&nr){pr.style.display=isPhys?'flex':'none';nr.style.display=isPhys?'none':'flex';}
+
+  const s=document.querySelector('#outSum .out-name');
+  const c=document.querySelector('#outCarry .out-name');
+  if(m==='gate'){s.textContent='COMPUERTA '+ST.gate;c.textContent='—'}
+  else{s.textContent='XOR FOTONICO';c.textContent='AND FOTONICO';}
+
+  if(!isPhys){updateInfo();buildTruthTable();}
+  updateOutputDisplay({S:0,C:0});
+  document.getElementById('cvSt').textContent=isPhys?'Ajusta los parámetros → visualiza pérdidas reales en tiempo real':'Activa los haces y presiona DISPARAR FOTONES';
+  if(isPhys){computePhysics();updatePhysicsUI();}
+}
+
+// ── Events ─────────────────────────────────────────────────────
+document.querySelectorAll('.tab[data-mode]').forEach(t=>{
+  t.addEventListener('click',()=>switchMode(t.dataset.mode));
+});
+
+document.querySelectorAll('[data-gate]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-gate]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    ST.gate=btn.dataset.gate;
+    ST.rays=[];for(const k in pulses)pulses[k]=0;activeXtals.clear();
+    updateInfo();buildTruthTable();
+    updateOutputDisplay({S:0,C:0});
+  });
+});
+
+['A','B','Cin'].forEach(beam=>{
+  const el=document.getElementById('t'+beam);
+  if(!el)return;
+  el.addEventListener('click',function(){
+    this.classList.toggle('on');
+    ST[beam]=this.classList.contains('on')?1:0;
+    buildTruthTable();
+  });
+});
+
+document.getElementById('fireBtn').addEventListener('click',()=>{
+  if(ST.mode==='phys'){computePhysics();updatePhysicsUI();return;}
+  firePhotons();
+});
+
+// Physics sliders
+function bindSlider(id,valId,key,dec){
+  const el=document.getElementById(id),vl=document.getElementById(valId);
+  if(!el||!vl)return;
+  el.addEventListener('input',()=>{PHY[key]=parseFloat(el.value);vl.textContent=parseFloat(el.value).toFixed(dec||0);computePhysics();updatePhysicsUI();});
+}
+bindSlider('pPwr','pPwrVal','inputPower',1);
+bindSlider('pLoss','pLossVal','lossPerc',0);
+bindSlider('pTemp','pTempVal','temp',1);
+bindSlider('pThresh','pThreshVal','threshold',1);
+['togEDFA','togFanout','togNoise','togDirect'].forEach((id,i)=>{
+  const el=document.getElementById(id);if(!el)return;
+  const key=['edfa','fanout','noise','directOptical'][i];
+  el.addEventListener('click',()=>{el.classList.toggle('on');PHY[key]=el.classList.contains('on');computePhysics();updatePhysicsUI();});
+});
+
+// ── Init ───────────────────────────────────────────────────────
+buildTruthTable();
+updateInfo();
+renderBits('trA',0,'b-one');
+renderBits('trB',0,'b-one');
+renderBits('trCin',0,'b-one');
+renderBits('trSum',0,'b-sum');
+renderBits('trCout',0,'b-carry');
+</script>
+</body>
+</html>

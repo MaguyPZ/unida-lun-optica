@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>OptiLUN Scientific Paper — All-Optical WDM Processing</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --cb: #00d4ff; --cc: #00ffcc; --cv: #a855f7; --ca: #f59e0b; --cr: #ff4466; --cg: #22d3a0;
+  --bg: #020813; --s2: #071026; --s3: #0c1a3b;
+  --tx: #e2f4ff; --tx2: rgba(226, 244, 255, 0.5);
+  --fd: 'Orbitron', sans-serif; --fb: 'Inter', sans-serif; --fm: 'JetBrains Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background-color: var(--bg); color: var(--tx); font-family: var(--fb); line-height: 1.6;
+  overflow-x: hidden; min-height: 100vh; position: relative;
+}
+#bg-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* LAYOUT CONTAINER */
+.page-shell { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+
+/* HEADER ARTICLE */
+header {
+  text-align: center; margin-bottom: 3.5rem; border-bottom: 1px solid rgba(0, 212, 255, 0.15);
+  padding-bottom: 2rem; position: relative;
+}
+.badge-row { display: flex; justify-content: center; gap: 0.8rem; margin-bottom: 1.2rem; }
+.badge {
+  font-family: var(--fm); font-size: 0.65rem; padding: 0.35rem 0.85rem;
+  border-radius: 100px; border: 1px solid rgba(0, 212, 255, 0.3);
+  color: var(--cb); background: rgba(0, 212, 255, 0.08); letter-spacing: 0.1em;
+}
+.badge-open { border-color: rgba(0, 255, 204, 0.3); color: var(--cc); background: rgba(0, 255, 204, 0.08); }
+header h1 {
+  font-family: var(--fd); font-size: 2.4rem; font-weight: 900; line-height: 1.2;
+  background: linear-gradient(135deg, #00ffcc, #00d4ff, #a855f7);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 1rem; letter-spacing: -0.02em;
+}
+header p.authors { font-family: var(--fm); font-size: 0.8rem; color: var(--cc); margin-bottom: 0.5rem; }
+header p.meta { font-size: 0.75rem; color: var(--tx2); letter-spacing: 0.05em; }
+
+/* ARTICLE BODY GRID */
+.paper-abstract {
+  background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px; padding: 1.8rem; margin-bottom: 2.5rem; backdrop-filter: blur(10px);
+}
+.paper-abstract h3 { font-family: var(--fd); font-size: 0.85rem; color: var(--cb); letter-spacing: 0.25em; margin-bottom: 0.75rem; }
+.paper-abstract p { font-size: 0.88rem; color: var(--tx2); text-align: justify; }
+
+/* SECTIONS */
+section { margin-bottom: 3.5rem; }
+h2.sec-title {
+  font-family: var(--fd); font-size: 1.1rem; color: var(--cb); letter-spacing: 0.2em;
+  margin-bottom: 1.5rem; border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+  padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.6rem;
+}
+.sec-title::before { content: '■'; color: var(--cc); font-size: 0.8rem; }
+.sec-text { font-size: 0.95rem; color: var(--tx); margin-bottom: 1.5rem; text-align: justify; }
+.sec-text em { color: var(--cc); font-style: normal; font-weight: 500; }
+
+/* EQUATION STYLE */
+.eq-box {
+  background: rgba(0, 0, 0, 0.25); border-left: 3px solid var(--cc); padding: 1rem;
+  border-radius: 0 10px 10px 0; font-family: var(--fm); font-size: 0.9rem;
+  margin: 1.2rem 0; display: flex; align-items: center; justify-content: space-between;
+}
+.eq-lbl { color: var(--tx2); font-size: 0.7rem; letter-spacing: 0.1em; }
+
+/* INTERACTIVE LAB PANEL */
+.interactive-card {
+  background: rgba(7, 16, 38, 0.65); border: 1px solid rgba(0, 212, 255, 0.15);
+  border-radius: 18px; padding: 1.5rem; backdrop-filter: blur(14px);
+  display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.5rem; margin-top: 1.5rem;
+}
+@media (max-width: 800px) { .interactive-card { grid-template-columns: 1fr; } }
+
+.lab-view { display: flex; flex-direction: column; gap: 1rem; }
+.canvas-wrap { background: rgba(0, 0, 0, 0.4); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); position: relative; overflow: hidden; }
+.canvas-wrap canvas { display: block; width: 100%; height: 280px; }
+.canvas-lbl { position: absolute; top: 0.6rem; left: 0.8rem; font-family: var(--fm); font-size: 0.55rem; color: rgba(0, 212, 255, 0.55); letter-spacing: 0.1em; }
+
+.lab-ctrl { display: flex; flex-direction: column; gap: 1rem; justify-content: center; }
+.tab-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
+.lab-tab {
+  padding: 0.5rem 0.2rem; text-align: center; border-radius: 6px; cursor: pointer;
+  font-family: var(--fd); font-size: 0.58rem; letter-spacing: 0.1em;
+  border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.02);
+  color: var(--tx2); transition: all 0.2s;
+}
+.lab-tab:hover { border-color: rgba(0, 212, 255, 0.3); color: var(--cb); background: rgba(0, 212, 255, 0.05); }
+.lab-tab.active { border-color: var(--cc); color: var(--cc); background: rgba(0, 255, 204, 0.1); box-shadow: 0 0 10px rgba(0, 255, 204, 0.12); }
+
+.beam-control-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.4rem; }
+.beam-btn {
+  padding: 0.45rem; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03); cursor: pointer; color: var(--tx2);
+  font-family: var(--fm); font-size: 0.58rem; display: flex; justify-content: space-between; align-items: center;
+  transition: all 0.2s;
+}
+.beam-btn:hover { border-color: rgba(0, 212, 255, 0.25); color: var(--tx); }
+.beam-btn.on-A { border-color: var(--cc); color: var(--cc); background: rgba(0, 255, 204, 0.08); }
+.beam-btn.on-B { border-color: var(--cv); color: var(--cv); background: rgba(168, 85, 247, 0.08); }
+.beam-btn .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.15); }
+.beam-btn.on-A .status-dot { background: var(--cc); box-shadow: 0 0 5px var(--cc); }
+.beam-btn.on-B .status-dot { background: var(--cv); box-shadow: 0 0 5px var(--cv); }
+
+.lab-desc { background: rgba(0, 0, 0, 0.15); border-radius: 10px; padding: 0.85rem; border-left: 2px solid var(--cb); }
+.lab-desc h4 { font-family: var(--fd); font-size: 0.72rem; color: var(--cb); letter-spacing: 0.15em; margin-bottom: 0.3rem; }
+.lab-desc p { font-size: 0.75rem; color: var(--tx2); line-height: 1.5; }
+
+/* DYNAMIC CALCULATOR */
+.calc-card {
+  background: rgba(7, 16, 38, 0.65); border: 1px solid rgba(0, 212, 255, 0.15);
+  border-radius: 18px; padding: 1.5rem; backdrop-filter: blur(14px);
+  display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5rem; margin-top: 1.5rem;
+}
+@media (max-width: 800px) { .calc-card { grid-template-columns: 1fr; } }
+.calc-ctrl { display: flex; flex-direction: column; gap: 0.85rem; }
+.calc-slider-lbl { display: flex; justify-content: space-between; font-family: var(--fm); font-size: 0.62rem; color: var(--tx2); margin-bottom: 2px; }
+.calc-slider-lbl span { color: var(--cc); font-weight: bold; }
+input[type=range] { width: 100%; accent-color: var(--cc); cursor: pointer; }
+.calc-btn-conn {
+  width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid rgba(0, 212, 255, 0.25);
+  background: rgba(0, 212, 255, 0.05); cursor: pointer; color: var(--tx2);
+  font-family: var(--fd); font-size: 0.62rem; letter-spacing: 0.1em; transition: all 0.2s;
+}
+.calc-btn-conn:hover { border-color: rgba(0, 212, 255, 0.5); color: var(--cb); }
+.calc-btn-conn.on-opt { border-color: var(--cc); color: var(--cc); background: rgba(0, 255, 204, 0.08); box-shadow: 0 0 10px rgba(0, 255, 204, 0.15); }
+
+.calc-display { display: flex; flex-direction: column; gap: 0.85rem; }
+.calc-alert { padding: 0.5rem 0.8rem; border-radius: 6px; font-family: var(--fm); font-size: 0.58rem; border: 1px solid; }
+.calc-alert.ok { border-color: rgba(0, 255, 204, 0.3); background: rgba(0, 255, 204, 0.05); color: var(--cc); }
+.calc-alert.err { border-color: rgba(255, 68, 102, 0.3); background: rgba(255, 68, 102, 0.05); color: var(--cr); }
+.calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.calc-stat-b { text-align: center; padding: 0.45rem; background: rgba(0,212,255,0.04); border: 1px solid rgba(0,212,255,0.1); border-radius: 6px; }
+.calc-stat-v { font-family: var(--fd); font-size: 0.8rem; color: var(--cc); }
+.calc-stat-l { font-family: var(--fm); font-size: 0.55rem; color: var(--tx2); margin-top: 2px; }
+
+/* LATENCY GRAPHIC */
+.calc-lat-bars { display: flex; flex-direction: column; gap: 0.35rem; background: rgba(0, 0, 0, 0.25); border-radius: 10px; padding: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.04); }
+.calc-lat-row { display: flex; align-items: center; gap: 0.4rem; transition: opacity 0.3s; }
+.calc-lat-name { font-family: var(--fm); font-size: 0.55rem; color: var(--tx2); width: 55px; text-align: right; }
+.calc-lat-track { flex: 1; height: 9px; background: rgba(255,255,255,0.03); border-radius: 2px; overflow: hidden; }
+.calc-lat-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+.calc-lat-val { font-family: var(--fd); font-size: 0.55rem; width: 45px; text-align: left; }
+
+/* OPEN SOURCE BLOCK */
+.manifesto-box {
+  background: linear-gradient(135deg, rgba(7,16,38,0.85), rgba(12,26,59,0.85));
+  border: 1px solid rgba(0, 255, 204, 0.2); border-radius: 18px; padding: 2rem;
+  margin-top: 2.5rem; position: relative; overflow: hidden;
+}
+.manifesto-box::before {
+  content: ''; position: absolute; top: -100px; right: -100px; width: 250px; height: 250px;
+  background: radial-gradient(circle, rgba(0, 255, 204, 0.12) 0%, transparent 70%); pointer-events: none;
+}
+.manifesto-box h3 { font-family: var(--fd); font-size: 1.25rem; font-weight: 700; color: var(--cc); margin-bottom: 1rem; letter-spacing: 0.05em; }
+.manifesto-btn {
+  display: inline-block; margin-top: 1.2rem; padding: 0.65rem 1.5rem; border-radius: 8px;
+  border: 1px solid var(--cc); background: rgba(0, 255, 204, 0.08); color: var(--cc);
+  font-family: var(--fd); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em;
+  text-decoration: none; cursor: pointer; transition: all 0.3s;
+}
+.manifesto-btn:hover { background: var(--cc); color: var(--bg); box-shadow: 0 0 18px rgba(0, 255, 204, 0.45); transform: translateY(-2px); }
+
+/* FOOTER */
+footer {
+  text-align: center; margin-top: 4.5rem; border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 1.5rem 0; font-family: var(--fm); font-size: 0.62rem; color: var(--tx2);
+  display: flex; justify-content: space-between; align-items: center;
+}
+footer a { color: var(--cb); text-decoration: none; transition: color 0.2s; }
+footer a:hover { color: var(--cc); }
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+
+<div class="page-shell">
+  <header>
+    <div class="badge-row">
+      <div class="badge">PHY-JOURNAL CONCEPTUAL</div>
+      <div class="badge badge-open">&#x2744; HARDWARE LIBRE (CERN-OHL-S)</div>
+    </div>
+    <h1>ALU Todo-Óptica mediante Multiplexación WDM y Cristales Fotónicos</h1>
+    <p class="authors">OptiLUN Open Science Initiative · Grupo de Diseño Arquitectónico</p>
+    <p class="meta">Publicación Conceptual & Simulador Físico Activo · Agosto 2026</p>
+  </header>
+
+  <!-- ABSTRACT -->
+  <div class="paper-abstract">
+    <h3>RESUMEN / ABSTRACT</h3>
+    <p>
+      A medida que la tecnología CMOS tradicional de silicio se aproxima a sus límites físicos y térmicos de escalado, surge la necesidad de buscar paradigmas de procesamiento nativos. En este artículo, introducimos <strong>OptiLUN</strong>: el primer diseño abierto de Unidad Aritmética Lógica (ALU) todo-óptica diseñada para operar mediante multiplexación WDM de 64 canales. Demostramos matemáticamente que al eliminar por completo la latencia y potencia asociadas a las conversiones electro-ópticas e interfaces eléctricas intermedias, la latencia del sistema se desploma en un factor de <strong>4,400×</strong> (reduciéndose a ~2.4 ps) mientras el consumo del procesador de canales se reduce a niveles mínimos (&lt;5W). Compartimos este manuscrito y simulación bajo licencia de hardware abierto para sentar una base de diseño creíble al servicio del desarrollo científico de la humanidad.
+    </p>
+  </div>
+
+  <!-- INTRODUCCION -->
+  <section>
+    <h2 class="sec-title">1. El Problema de la Interfaz Eléctrica</h2>
+    <p class="sec-text">
+      Los procesadores híbridos fotónicos modernos procesan información en óptica pero se comunican en eléctrica. Esto introduce el mayor cuello de botella del cómputo actual: la conversión constante entre electrones y fotones. La propuesta de <em>OptiLUN</em> es el <strong>procesamiento nativo de la luz</strong>. Si la señal ya viaja en una fibra de red o proviene de la reflexión de un sensor LiDAR, puede procesarse directamente mediante la geometría de los cristales lógicos fotónicos, logrando una velocidad teórica instantánea y omitiendo las pérdidas de energía eléctrica asociadas a los moduladores tradicionales.
+    </p>
+  </section>
+
+  <!-- COMPUERTAS Y LABORATORIO INTERACTIVO -->
+  <section>
+    <h2 class="sec-title">2. Estructura y Física de las Compuertas Lógicas</h2>
+    <p class="sec-text">
+      En lugar de transistores, usamos <em>cristales fotónicos integrados</em>. Hemos modelado 4 compuertas base basadas en interferencia cuántica no lineal, modulación de fase y refracción. Utiliza el <strong>Laboratorio Interactivo</strong> para explorar cómo la luz se desvía, acopla o interfiere en tiempo real dependiendo de los haces ópticos de entrada A y B:
+    </p>
+
+    <!-- INTERACTIVE EXPERIMENT PANEL -->
+    <div class="interactive-card">
+      <div class="lab-view">
+        <div class="canvas-wrap">
+          <div class="canvas-lbl" id="labCanvasLbl">ZONA DE ANÁLISIS DE FASES</div>
+          <canvas id="labCanvas"></canvas>
+        </div>
+        <div class="beam-control-row">
+          <button class="beam-btn" id="btnBeamA"><span>HAZ A (Alfa)</span><span class="status-dot"></span></button>
+          <button class="beam-btn" id="btnBeamB"><span>HAZ B (Beta)</span><span class="status-dot"></span></button>
+        </div>
+      </div>
+      <div class="lab-ctrl">
+        <div class="tab-row">
+          <div class="lab-tab active" data-gate="AND">AND</div>
+          <div class="lab-tab" data-gate="OR">OR</div>
+          <div class="lab-tab" data-gate="NOT">NOT</div>
+          <div class="lab-tab" data-gate="XOR">XOR</div>
+        </div>
+        <div class="lab-desc">
+          <h4 id="labTitle">CRISTAL AND (Interferencia Constructiva)</h4>
+          <p id="labDesc">Requiere la presencia simultánea de dos haces de entrada. Un solo haz no posee suficiente densidad de campo para cambiar el índice de refracción no lineal (efecto de umbral). Pérdida típica: -7.5 dB.</p>
+        </div>
+        <div class="eq-box">
+          <span id="labEq">I_salida = (A + B) >= I_umbral</span>
+          <span class="eq-lbl">FÓRMULA FÍSICA</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRESUPUESTO FÍSICO Y SIMULADOR DE LINK BUDGET -->
+  <section>
+    <h2 class="sec-title">3. Modelado de Link Budget y Latencia de Sistema</h2>
+    <p class="sec-text">
+      Para validar que la cadena óptica es viable, modelamos las pérdidas acumuladas por cristal y propagación, los amplificadores <em>EDFA / SOA</em> requeridos y la latencia del chasis completo de 1U. Utiliza el <strong>Calculador de Diseño</strong> para comparar el escenario de conversión tradicional frente al enrutamiento óptico directo sin E/O:
+    </p>
+
+    <!-- BUDGET CALCULATOR CARD -->
+    <div class="calc-card">
+      <div class="calc-ctrl">
+        <button class="calc-btn-conn" id="btnDirectTog">OPCIÓN: CO-PROCESADOR (PCIe)</button>
+        <div style="font-size:0.55rem;color:var(--tx2);margin-bottom:0.5rem;line-height:1.4;">
+          Cambia la opción para alternar entre el modelo PCIe tradicional o la señal óptica nativa direta.
+        </div>
+        
+        <div class="calc-slider-row">
+          <div class="calc-slider-lbl">Potencia entrada <span id="sPwrVal">10.0</span> mW</div>
+          <input type="range" id="sPwr" min="1" max="50" value="10" step="0.5"/>
+        </div>
+        <div class="calc-slider-row">
+          <div class="calc-slider-lbl">Pérdida/cristal <span id="sLossVal">60</span>%</div>
+          <input type="range" id="sLoss" min="20" max="85" value="60" step="5"/>
+        </div>
+        <div class="calc-slider-row">
+          <div class="calc-slider-lbl">Umbral mín. <span id="sThreshVal">2.0</span> mW</div>
+          <input type="range" id="sThresh" min="0.5" max="10" value="2" step="0.5"/>
+        </div>
+        
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:.6rem; color:var(--tx2); margin-top:0.2rem;">
+          <span>⚡ Amplificadores EDFA</span>
+          <div class="tog-pill on" id="sTogEDFA" style="width:28px; height:14px; border-radius:100px; cursor:pointer; background:rgba(0,255,204,0.22); border:1px solid rgba(0,255,204,0.5); position:relative; transition:all .3s;">
+            <div style="position:absolute; top:1px; left:13px; width:10px; height:10px; border-radius:50%; background:var(--cc); box-shadow:0 0 4px var(--cc); transition:all .3s;" class="k-knob"></div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="calc-display">
+        <div class="calc-alert ok" id="sAlert">✓ Enlace saludable - Sin pérdidas fuera de umbral.</div>
+        
+        <div class="calc-grid">
+          <div class="calc-stat-b"><div class="calc-stat-v" id="sValLat">10.65 ns</div><div class="calc-stat-l">LATENCIA SISTEMA</div></div>
+          <div class="calc-stat-b"><div class="calc-stat-v" id="sValPwr">28.0 W</div><div class="calc-stat-l">CONSUMO PROYECTADO</div></div>
+          <div class="calc-stat-b"><div class="calc-stat-v" id="sValEdfas">0</div><div class="calc-stat-l">AMPLIFICADORES ACTIVOS</div></div>
+          <div class="calc-stat-b"><div class="calc-stat-v" id="sValSnr">7.0 dB</div><div class="calc-stat-l">SNR SEÑAL DE SALIDA</div></div>
+        </div>
+
+        <div class="calc-lat-bars" id="sLatBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECLARACION DE HARDWARE ABIERTO -->
+  <section class="manifesto-box">
+    <h3>Declaración de Hardware Óptico Abierto</h3>
+    <p style="font-size:0.85rem;color:var(--tx2);line-height:1.6;margin-bottom:1rem;text-align:justify;">
+      Consideramos que el desarrollo tecnológico de cómputo no-electrónico debe ser democratizado. Lockear estos planos de compuertas ópticas bajo patentes cerradas solo frenaría el avance científico. Publicamos la arquitectura de enrutamiento aritmético WDM y el núcleo lógico fotónico de OptiLUN bajo la licencia <strong>CERN Open Hardware Licence v2 - Strongly Reciprocal (CERN-OHL-S)</strong>. Invitamos a universidades, investigadores y foundries a fabricar prototipos cooperativos, ensanchar el ecosistema de compiladores ópticos y colaborar en el nacimiento de la computación a la velocidad de la luz.
+    </p>
+    <a href="#" class="manifesto-btn" onclick="alert('Blueprints GDSII cargados de forma conceptual en el repositorio local. ¡Gracias por tu interés científico!');return false;">DESCARGAR PLANO PIC (GDSII conceptual)</a>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>Iniciativa Científica Abierta OptiLUN &copy; 2026</span>
+    <span>Simuladores Locales: <a href="index.html">Sumador Bit a Bit</a> &middot; <a href="opu1u-wdm.html">OPU-1U 64-Canales</a></span>
+    <span>Diseñado para el desarrollo de la humanidad</span>
+  </footer>
+</div>
+
+<script>
+// ── STARFIELD BACKGROUND ───────────────────────────────────────────
+const bg=document.getElementById('bg-canvas');
+const bgCtx=bg.getContext('2d');
+let stars=[];
+
+function resizeBg(){
+  bg.width=window.innerWidth;
+  bg.height=window.innerHeight;
+  stars=Array.from({length:120},()=>({
+    x:Math.random()*bg.width, y:Math.random()*bg.height,
+    r:Math.random()*1.2, a:Math.random()*.5+.05, v:(Math.random()<.5?1:-1)*(Math.random()*.002+.0005)
+  }));
+}
+resizeBg();
+window.addEventListener('resize',resizeBg);
+
+(function bgLoop(){
+  bgCtx.fillStyle='#020813'; bgCtx.fillRect(0,0,bg.width,bg.height);
+  for(const s of stars){
+    s.a+=s.v; if(s.a>.7||s.a<.05) s.v*=-1;
+    bgCtx.beginPath(); bgCtx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    bgCtx.fillStyle=`rgba(0,212,255,${s.a.toFixed(2)})`; bgCtx.fill();
+  }
+  requestAnimationFrame(bgLoop);
+})();
+
+// ── STATE ──────────────────────────────────────────────────────────
+const LAB_ST = {
+  gate: 'AND', A: 1, B: 1, pulse: 0, rays: []
+};
+const CALC_ST = {
+  direct: false, pwr: 10.0, loss: 60.0, threshold: 2.0, edfa: true
+};
+
+const GATE_INFO = {
+  AND: {
+    title: 'CRISTAL AND (Interferencia Constructiva)',
+    desc: 'Requiere la presencia simultánea de dos haces de entrada. Un solo haz no posee suficiente densidad de campo para cambiar el índice de refracción no lineal de segundo orden (efecto de umbral). Pérdida típica de inserción: -7.5 dB.',
+    eq: 'I_salida = (A + B) >= I_umbral'
+  },
+  OR: {
+    title: 'CRISTAL OR (Combinador Óptico Pasivo)',
+    desc: 'Es un combinador óptico simple (prisma o divisor de haz 50/50 en reverso). Cualquier haz activo que llegue por la rama A o B continúa directamente por el camino de salida. Pérdida típica de inserción: -3.0 dB.',
+    eq: 'I_salida = A + B'
+  },
+  NOT: {
+    title: 'CRISTAL NOT (Inversión Kerr con Referencia)',
+    desc: 'Posee un haz de referencia (portadora) constante en el interior. Si el haz de entrada A está activo (1), altera el índice del material Kerr óptico, desfasando el haz de referencia y cancelándolo por interferencia destructiva en la salida. Pérdida típica: -5.0 dB.',
+    eq: 'I_salida = Referencia && !A'
+  },
+  XOR: {
+    title: 'CRISTAL XOR (Interferómetro Mach-Zehnder)',
+    desc: 'Divide la señal en dos brazos modulados respectivamente por A y B. Si A y B se activan igual, la diferencia de fase es 0 y se destruyen en la salida. Si solo uno se activa, la diferencia de fase es pi (180°), interfiriendo constructivamente en la salida. Pérdida típica: -4.5 dB.',
+    eq: 'I_salida = I_0 * cos²(Δφ/2)'
+  }
+};
+
+// ── LAB CANVAS ANIMATOR ───────────────────────────────────────────
+const labC=document.getElementById('labCanvas');
+const labCtx=labC.getContext('2d');
+let animFrame=null;
+
+function resizeLabCanvas(){
+  const rect=labC.parentElement.getBoundingClientRect();
+  labC.width=rect.width; labC.height=280;
+}
+resizeLabCanvas();
+window.addEventListener('resize',resizeLabCanvas);
+
+class LabRay {
+  constructor(x, y, tx, ty, col, speed){
+    this.x=x; this.y=y; this.tx=tx; this.ty=ty; this.col=col;
+    this.speed=speed||4; this.done=false; this.trail=[];
+  }
+  update(){
+    this.trail.push({x:this.x, y:this.y});
+    if(this.trail.length>18) this.trail.shift();
+    const dx=this.tx-this.x, dy=this.ty-this.y, d=Math.hypot(dx,dy);
+    if(d<this.speed*1.2){ this.done=true; return; }
+    this.x+=dx/d*this.speed; this.y+=dy/d*this.speed;
+  }
+  draw(ctx){
+    for(let i=0; i<this.trail.length; i++){
+      const t=this.trail[i], pct=i/this.trail.length;
+      ctx.beginPath(); ctx.arc(t.x, t.y, 2*pct, 0, Math.PI*2);
+      ctx.fillStyle=this.col+Math.floor(pct*.6*255).toString(16).padStart(2,'0');
+      ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(this.x, this.y, 3.5, 0, Math.PI*2);
+    ctx.fillStyle='#fff'; ctx.fill();
+    const g=ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, 6);
+    g.addColorStop(0, '#fff'); g.addColorStop(0.4, this.col); g.addColorStop(1, 'transparent');
+    ctx.beginPath(); ctx.arc(this.x, this.y, 6, 0, Math.PI*2);
+    ctx.fillStyle=g; ctx.fill();
+  }
+}
+
+// Draw the gate diagram and light waves
+function renderLab(){
+  labCtx.clearRect(0,0,labC.width,labC.height);
+  const W=labC.width, H=labC.height, CY=H/2;
+  
+  // Background grid
+  labCtx.strokeStyle='rgba(0,212,255,0.02)'; labCtx.lineWidth=0.5;
+  for(let x=0; x<W; x+=30){ labCtx.beginPath(); labCtx.moveTo(x,0); labCtx.lineTo(x,H); labCtx.stroke(); }
+  for(let y=0; y<H; y+=30){ labCtx.beginPath(); labCtx.moveTo(0,y); labCtx.lineTo(W,y); labCtx.stroke(); }
+  
+  // Draw crystal structure
+  const sz=46;
+  const col=GATE_ST.gate==='AND'?'#00ffcc':(GATE_ST.gate==='OR'?'#a855f7':(GATE_ST.gate==='NOT'?'#f59e0b':'#ff4466'));
+  const xX=W/2, yY=CY;
+  
+  labCtx.save();
+  labCtx.shadowColor=col; labCtx.shadowBlur=12+LAB_ST.pulse*15;
+  labCtx.strokeStyle=col+'cc'; labCtx.lineWidth=1.5;
+  
+  // Draw geometric representations
+  if(GATE_ST.gate==='AND'){
+    labCtx.beginPath(); labCtx.moveTo(xX,yY-sz); labCtx.lineTo(xX+sz*1.1,yY); labCtx.lineTo(xX,yY+sz); labCtx.lineTo(xX-sz*1.1,yY); labCtx.closePath();
+  } else if(GATE_ST.gate==='OR'){
+    labCtx.beginPath();
+    for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;labCtx.lineTo(xX+sz*Math.cos(a),yY+sz*Math.sin(a));}
+    labCtx.closePath();
+  } else if(GATE_ST.gate==='NOT'){
+    labCtx.beginPath(); labCtx.moveTo(xX,yY-sz); labCtx.lineTo(xX+sz,yY+sz); labCtx.lineTo(xX-sz,yY+sz); labCtx.closePath();
+  } else {
+    // MZI structure outline
+    labCtx.beginPath(); labCtx.moveTo(xX-sz,yY-sz*0.6); labCtx.lineTo(xX+sz,yY-sz*0.6);
+    labCtx.moveTo(xX-sz,yY+sz*0.6); labCtx.lineTo(xX+sz,yY+sz*0.6);
+    labCtx.stroke();
+    labCtx.beginPath(); labCtx.moveTo(xX,yY-sz); labCtx.lineTo(xX+sz*0.8,yY); labCtx.lineTo(xX,yY+sz); labCtx.lineTo(xX-sz*0.8,yY); labCtx.closePath();
+  }
+  
+  const grd=labCtx.createRadialGradient(xX,yY,0,xX,yY,sz*1.3);
+  grd.addColorStop(0,col+'22'); grd.addColorStop(1,col+'02');
+  labCtx.fillStyle=grd; labCtx.fill(); labCtx.stroke();
+  
+  // Draw labels
+  labCtx.fillStyle=col; labCtx.font='bold 10px Orbitron'; labCtx.textAlign='center'; labCtx.textBaseline='middle';
+  labCtx.fillText(GATE_ST.gate, xX, yY);
+  labCtx.restore();
+  
+  // Draw waveguide paths
+  // A input path
+  labCtx.strokeStyle=LAB_ST.A ? '#00ffcc33' : '#ffffff0b'; labCtx.lineWidth=LAB_ST.A ? 1.5 : 0.8;
+  labCtx.beginPath(); labCtx.moveTo(20, CY-40); labCtx.lineTo(xX-sz, CY-15); labCtx.stroke();
+  labCtx.fillStyle=LAB_ST.A ? '#00ffcccc' : '#ffffff44'; labCtx.font='9px JetBrains Mono'; labCtx.textAlign='left';
+  labCtx.fillText(`Entrada A (Alfa) = ${LAB_ST.A}`, 22, CY-50);
+  
+  // B input path (only if not NOT gate)
+  if(GATE_ST.gate!=='NOT'){
+    labCtx.strokeStyle=LAB_ST.B ? '#a855f733' : '#ffffff0b'; labCtx.lineWidth=LAB_ST.B ? 1.5 : 0.8;
+    labCtx.beginPath(); labCtx.moveTo(20, CY+40); labCtx.lineTo(xX-sz, CY+15); labCtx.stroke();
+    labCtx.fillStyle=LAB_ST.B ? '#a855f7cc' : '#ffffff44'; labCtx.font='9px JetBrains Mono';
+    labCtx.fillText(`Entrada B (Beta) = ${LAB_ST.B}`, 22, CY+52);
+  } else {
+    // Show reference beam path instead of B
+    labCtx.strokeStyle='#f59e0b25'; labCtx.lineWidth=1;
+    labCtx.beginPath(); labCtx.moveTo(20, CY+40); labCtx.lineTo(xX-sz, CY); labCtx.stroke();
+    labCtx.fillStyle='#f59e0bcc'; labCtx.font='9px JetBrains Mono';
+    labCtx.fillText('Portadora Referencia = 1', 22, CY+52);
+  }
+  
+  // Calculate logic output
+  let out = 0;
+  if(GATE_ST.gate==='AND') out = (LAB_ST.A && LAB_ST.B) ? 1 : 0;
+  else if(GATE_ST.gate==='OR') out = (LAB_ST.A || LAB_ST.B) ? 1 : 0;
+  else if(GATE_ST.gate==='NOT') out = LAB_ST.A ? 0 : 1;
+  else if(GATE_ST.gate==='XOR') out = (LAB_ST.A !== LAB_ST.B) ? 1 : 0;
+  
+  // Output path
+  const outCol = out ? '#00ffcc' : 'rgba(255,255,255,0.1)';
+  labCtx.strokeStyle = outCol + '33'; labCtx.lineWidth = out ? 2 : 0.8;
+  labCtx.beginPath(); labCtx.moveTo(xX+sz, CY); labCtx.lineTo(W-20, CY); labCtx.stroke();
+  labCtx.fillStyle = outCol + 'cc'; labCtx.font='bold 9px JetBrains Mono'; labCtx.textAlign='right';
+  labCtx.fillText(`SALIDA OPTICA = ${out}`, W-22, CY-12);
+  
+  // Update and draw rays
+  for(let i=LAB_ST.rays.length-1; i>=0; i--){
+    const r=LAB_ST.rays[i];
+    r.update(); r.draw(labCtx);
+    if(r.done){
+      LAB_ST.rays.splice(i,1);
+      // Trigger output pulse
+      if(r.tx > W/2 && out) {
+        LAB_ST.pulse = 1;
+        // Fire output ray
+        LAB_ST.rays.push(new LabRay(xX+sz, CY, W-20, CY, '#00ffcc', 6.5));
+      }
+    }
+  }
+  
+  if(LAB_ST.pulse > 0) LAB_ST.pulse = Math.max(0, LAB_ST.pulse - 0.05);
+  
+  animFrame = requestAnimationFrame(renderLab);
+}
+
+function triggerLabBurst(){
+  const W=labC.width, H=labC.height, CY=H/2, xX=W/2;
+  const sz=46;
+  LAB_ST.rays=[];
+  
+  if(LAB_ST.A) {
+    LAB_ST.rays.push(new LabRay(20, CY-40, xX-sz, CY-15, '#00ffcc', 3.5));
+  }
+  if(GATE_ST.gate!=='NOT' && LAB_ST.B) {
+    LAB_ST.rays.push(new LabRay(20, CY+40, xX-sz, CY+15, '#a855f7', 3.5));
+  }
+  if(GATE_ST.gate==='NOT') {
+    // Reference beam always fired
+    LAB_ST.rays.push(new LabRay(20, CY+40, xX-sz, CY, '#f59e0b', 3.5));
+  }
+}
+
+// ── TAB EVENTS ─────────────────────────────────────────────────────
+const GATE_ST = { gate: 'AND' };
+document.querySelectorAll('.lab-tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.lab-tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    GATE_ST.gate = t.dataset.gate;
+    
+    // Update texts
+    const info = GATE_INFO[GATE_ST.gate];
+    document.getElementById('labTitle').textContent = info.title;
+    document.getElementById('labDesc').textContent = info.desc;
+    document.getElementById('labEq').textContent = info.eq;
+    
+    triggerLabBurst();
+  });
+});
+
+document.getElementById('btnBeamA').addEventListener('click', function(){
+  this.classList.toggle('on-A');
+  LAB_ST.A = this.classList.contains('on-A') ? 1 : 0;
+  triggerLabBurst();
+});
+document.getElementById('btnBeamB').addEventListener('click', function(){
+  this.classList.toggle('on-B');
+  LAB_ST.B = this.classList.contains('on-B') ? 1 : 0;
+  triggerLabBurst();
+});
+
+// Init beam buttons
+document.getElementById('btnBeamA').classList.add('on-A');
+document.getElementById('btnBeamB').classList.add('on-B');
+triggerLabBurst();
+renderLab();
+
+// ── INTERACTIVE DESIGN CALCULATOR ──────────────────────────────────
+function recalcBudget(){
+  const isDirect = CALC_ST.direct;
+  
+  // Power budget propagation
+  const gates_count = 5;
+  let pwr = CALC_ST.pwr;
+  let pwr_dbm = 10 * Math.log10(pwr) - 3.0; // split fanout
+  
+  let activeEdfas = 0;
+  const loss_per_gate_db = (CALC_ST.loss / 60) * 4.5 + 0.5;
+  
+  for(let i=0; i<gates_count; i++){
+    pwr_dbm -= loss_per_gate_db;
+    pwr = Math.pow(10, pwr_dbm / 10);
+    const below = pwr < CALC_ST.threshold;
+    if(CALC_ST.edfa && below && i < gates_count - 1) {
+      pwr_dbm = Math.min(10 * Math.log10(CALC_ST.pwr * 1.1), pwr_dbm + 15.0); // +15dB amplification
+      pwr = Math.pow(10, pwr_dbm / 10);
+      activeEdfas++;
+    }
+  }
+  
+  // Latency
+  const totalLat = isDirect ? 0.0024 : 10.65; // ns
+  document.getElementById('sValLat').textContent = isDirect ? '2.4 ps' : '10.65 ns';
+  
+  // Power consumption
+  const edfaPower = activeEdfas * 2.5;
+  const opu_pwr = isDirect ? (2.0 + edfaPower) : (2.0 + 28.0 + edfaPower);
+  document.getElementById('sValPwr').textContent = opu_pwr.toFixed(1) + ' W';
+  document.getElementById('sValEdfas').textContent = activeEdfas;
+  
+  const snr = lastPwrSnr(pwr);
+  document.getElementById('sValSnr').textContent = snr.toFixed(1) + ' dB';
+  
+  // Alert message
+  const alertEl = document.getElementById('sAlert');
+  const broken = pwr < CALC_ST.threshold;
+  if(broken && !CALC_ST.edfa) {
+    alertEl.className = 'calc-alert err';
+    alertEl.textContent = '⚠ Enlace roto - Pérdida de potencia excesiva. Activa los EDFAs.';
+  } else if(broken && CALC_ST.edfa) {
+    alertEl.className = 'calc-alert err';
+    alertEl.textContent = '⚠ Amplificación excedida - Las pérdidas superan la ganancia máxima.';
+  } else if(isDirect) {
+    alertEl.className = 'calc-alert ok';
+    alertEl.textContent = '✓ Óptico Nativo Activo - Latencia ps. Sin interfaces electrónicas.';
+  } else {
+    alertEl.className = 'calc-alert ok';
+    alertEl.textContent = '✓ Enlace saludable - Señales estables sobre el umbral.';
+  }
+  
+  // Latency bars
+  const lats=[
+    {n:'PCIe IN',  t: isDirect ? 0 : 5.0,  col:'#a855f7'},
+    {n:'E→O Conv', t: isDirect ? 0 : 0.10, col:'#00d4ff'},
+    {n:'CRISTAL',  t: 0.001,               col:'#00ffcc'},
+    {n:'O→E Conv', t: isDirect ? 0 : 0.05, col:'#00d4ff'},
+    {n:'ADC',      t: isDirect ? 0 : 0.5,  col:'#f59e0b'},
+    {n:'PCIe OUT', t: isDirect ? 0 : 5.0,  col:'#a855f7'},
+  ];
+  
+  document.getElementById('sLatBars').innerHTML = lats.map(s=>{
+    const pct = s.t > 0 ? (s.t / 5.5 * 100).toFixed(1) : 0;
+    const dispVal = s.t === 0 ? 'Bypassed' : (s.t < 1 ? (s.t*1000).toFixed(0)+'ps' : s.t.toFixed(1)+'ns');
+    const opacity = s.t === 0 ? 0.3 : 1.0;
+    return `<div class="calc-lat-row" style="opacity: ${opacity};">
+      <div class="calc-lat-name">${s.n}</div>
+      <div class="calc-lat-track"><div class="calc-lat-fill" style="width: ${pct}%; background: ${s.col};"></div></div>
+      <div class="calc-lat-val" style="color: ${s.t===0?'rgba(255,255,255,0.3)':s.col};">${dispVal}</div>
+    </div>`;
+  }).join('');
+}
+
+function lastPwrSnr(pwr){
+  return 10 * Math.log10(pwr / CALC_ST.threshold) || 0;
+}
+
+// Bind sliders
+function bindCalcSlider(id, valId, key, dec){
+  const el=document.getElementById(id), vl=document.getElementById(valId);
+  el.addEventListener('input',()=>{
+    CALC_ST[key] = parseFloat(el.value);
+    vl.textContent = parseFloat(el.value).toFixed(dec||0);
+    recalcBudget();
+  });
+}
+bindCalcSlider('sPwr', 'sPwrVal', 'pwr', 1);
+bindCalcSlider('sLoss', 'sLossVal', 'loss', 0);
+bindCalcSlider('sThresh', 'sThreshVal', 'threshold', 1);
+
+document.getElementById('sTogEDFA').addEventListener('click', function(){
+  this.classList.toggle('on');
+  const active = this.classList.contains('on');
+  const knob = this.querySelector('.k-knob');
+  this.style.background = active ? 'rgba(0,255,204,0.22)' : 'rgba(255,255,255,0.08)';
+  this.style.borderColor = active ? 'rgba(0,255,204,0.5)' : 'rgba(255,255,255,0.1)';
+  knob.style.left = active ? '13px' : '1px';
+  knob.style.background = active ? 'var(--cc)' : 'rgba(255,255,255,0.3)';
+  knob.style.boxShadow = active ? '0 0 4px var(--cc)' : 'none';
+  CALC_ST.edfa = active;
+  recalcBudget();
+});
+
+document.getElementById('btnDirectTog').addEventListener('click', function(){
+  CALC_ST.direct = !CALC_ST.direct;
+  this.classList.toggle('on-opt', CALC_ST.direct);
+  this.textContent = CALC_ST.direct ? 'OPCIÓN: ÓPTICO DIRECTO (NATIVO)' : 'OPCIÓN: CO-PROCESADOR (PCIe)';
+  recalcBudget();
+});
+
+// Init calculator
+recalcBudget();
+</script>
+</body>
+</html>

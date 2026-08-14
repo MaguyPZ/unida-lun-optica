@@ -1,0 +1,15 @@
+# macOS System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Local scientific logs or outputs we don't want to track (optional, CSV can be ignored if desired)
+# *.csv
