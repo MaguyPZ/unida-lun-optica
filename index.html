@@ -214,11 +214,11 @@ input[type=range]{width:100%;accent-color:var(--cc);cursor:pointer;}
 
 <!-- TABS -->
 <div class="tabs">
-  <div class="tab active" data-mode="gate">&#x25C6; COMPUERTA SIMPLE</div>
-  <div class="tab" data-mode="ha">&#x25C6;&#x25C6; SEMISUMADOR (Half Adder)</div>
-  <div class="tab" data-mode="fa">&#x25C6;&#x25C6;&#x25C6; SUMADOR COMPLETO (Full Adder)</div>
-  <div class="tab" data-mode="alu">&#x26A1; ALU 4-BIT</div>
-  <div class="tab" data-mode="phys" style="border-color:rgba(255,68,102,0.3);color:#ff8899;">&#x1F52C; REALIDAD FÍSICA</div>
+  <a href="index.html" class="tab active" style="text-decoration: none;">◆ COMPUERTA SIMPLE</a>
+  <a href="semisumador.html" class="tab" style="text-decoration: none;">◆◆ SEMISUMADOR (Half Adder)</a>
+  <a href="sumador_completo.html" class="tab" style="text-decoration: none;">◆◆◆ SUMADOR COMPLETO (Full Adder)</a>
+  <a href="alu_4bit.html" class="tab" style="text-decoration: none;">⚡ ALU 4-BIT</a>
+  <a href="realidad_fisica.html" class="tab" style="border-color:rgba(255,68,102,0.3);color:#ff8899; text-decoration: none;">🔬 REALIDAD FÍSICA</a>
 </div>
 
 <main>
@@ -262,6 +262,11 @@ input[type=range]{width:100%;accent-color:var(--cc);cursor:pointer;}
       <div class="tab" data-gate="OR"  style="text-align:center;padding:.6rem;">&#x25C7; OR</div>
       <div class="tab" data-gate="NOT" style="text-align:center;padding:.6rem;">&#x25BD; NOT</div>
       <div class="tab" data-gate="XOR" style="text-align:center;padding:.6rem;">&#x2666; XOR</div>
+    </div>
+    <div style="margin-top: 1rem; text-align: center;">
+      <a href="compuerta_simple.html" style="font-family: var(--fm); font-size: 0.58rem; color: var(--cb); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid rgba(0, 212, 255, 0.2); background: rgba(0, 212, 255, 0.05); transition: all 0.25s;" onmouseover="this.style.borderColor='rgba(0, 212, 255, 0.5)'; this.style.background='rgba(0, 212, 255, 0.1)'" onmouseout="this.style.borderColor='rgba(0, 212, 255, 0.2)'; this.style.background='rgba(0, 212, 255, 0.05)'">
+        🔬 Ver Simulación Física de Fase (Avanzado)
+      </a>
     </div>
   </div>
 
@@ -588,9 +593,9 @@ function getLayout(){
     return {
       crystals:[{id:'G',key:ST.gate,x:CX,y:CY,sz:80}],
       wires:[
-        {x1:40,y1:CY-55,x2:CX-74,y2:CY,col:'#00ffcc',lbl:'A',lblY:CY-70},
-        {x1:40,y1:CY+55,x2:CX-74,y2:CY,col:'#a855f7',lbl:'B',lblY:CY+70,hideIfNot:'B'},
-        {x1:CX+74,y1:CY,x2:W-30,y2:CY,col:'#ffffff',lbl:'OUT',lblY:CY-14,output:true},
+        {x1:40,y1:CY-55,x2:CX-74,y2:CY,col:'#00ffcc',lbl:'A',lblY:CY-70,src:'A'},
+        {x1:40,y1:CY+55,x2:CX-74,y2:CY,col:'#a855f7',lbl:'B',lblY:CY+70,hideIfNot:'B',src:'B'},
+        {x1:CX+74,y1:CY,x2:W-30,y2:CY,col:'#ffffff',lbl:'OUT',lblY:CY-14,output:'S'},
       ]
     };
   }
@@ -604,11 +609,11 @@ function getLayout(){
       ],
       wires:[
         // A to both
-        {x1:30,y1:yC-65,x2:xXOR-65,y2:yC-15,col:'#00ffcc',lbl:'A'},
-        {x1:30,y1:yC-65,x2:xAND-65,y2:yC-15,col:'#00ffcc'},
+        {x1:30,y1:yC-65,x2:xXOR-65,y2:yC-15,col:'#00ffcc',lbl:'A',src:'A'},
+        {x1:30,y1:yC-65,x2:xAND-65,y2:yC-15,col:'#00ffcc',src:'A'},
         // B to both
-        {x1:30,y1:yC+65,x2:xXOR-65,y2:yC+15,col:'#a855f7',lbl:'B'},
-        {x1:30,y1:yC+65,x2:xAND-65,y2:yC+15,col:'#a855f7'},
+        {x1:30,y1:yC+65,x2:xXOR-65,y2:yC+15,col:'#a855f7',lbl:'B',src:'B'},
+        {x1:30,y1:yC+65,x2:xAND-65,y2:yC+15,col:'#a855f7',src:'B'},
         // XOR → SUM out
         {x1:xXOR+65,y1:yC,x2:W-30,y2:yC-55,col:'#00ffcc',lbl:'SUMA(S)',output:'S'},
         // AND → CARRY out
@@ -628,9 +633,9 @@ function getLayout(){
         {id:'OR',  key:'OR', x:x4+10,y:yM,sz:58,sub:'CARRY OR'},
       ],
       wires:[
-        {x1:12,y1:yM-50,x2:x1-52,y2:yM-10,col:'#00ffcc',lbl:'A'},
-        {x1:12,y1:yM+50,x2:x1-52,y2:yM+10,col:'#a855f7',lbl:'B'},
-        {x1:12,y1:yM,x2:x1-52,y2:yM,col:'#f59e0b',lbl:'Cin'},
+        {x1:12,y1:yM-50,x2:x1-52,y2:yM-10,col:'#00ffcc',lbl:'A',src:'A'},
+        {x1:12,y1:yM+50,x2:x1-52,y2:yM+10,col:'#a855f7',lbl:'B',src:'B'},
+        {x1:12,y1:yM,x2:x1-52,y2:yM,col:'#f59e0b',lbl:'Cin',src:'Cin'},
         // XOR1 → XOR2 (sum bit)
         {x1:x1+52,y1:yM,x2:x3-52,y2:yM,col:'#ff4466'},
         // AND1 → OR
@@ -741,10 +746,24 @@ function computeMode(){
 }
 
 // ── Fire photon sequence ───────────────────────────────────────
+function completeSimulation(result, crystalsLength) {
+  if (ST._simCompleted) return;
+  ST._simCompleted = true;
+  updateOutputDisplay(result);
+  updateBitTrace(result);
+  ST.cycles++; ST.gates = crystalsLength;
+  document.getElementById('stC').textContent = ST.cycles;
+  document.getElementById('stG').textContent = ST.gates;
+  document.getElementById('stT').textContent = (Math.random() * .3 + .05).toFixed(3) + ' ps';
+  document.getElementById('cvSt').textContent = buildStatusStr(result);
+}
+
+// ── Fire photon sequence ───────────────────────────────────────
 function firePhotons(){
   ST.rays=[];
   for(const k in pulses)pulses[k]=0;
   activeXtals.clear();
+  ST._simCompleted = false;
 
   const layout=getLayout();
   const result=computeMode();
@@ -752,20 +771,34 @@ function firePhotons(){
 
   const W=MC.width;
   const opColors={A:'#00ffcc',B:'#a855f7',Cin:'#f59e0b'};
-  let delay=0;
   let totalRays=0;
 
+  // Detect if we have internal wires
+  let hasInternal = false;
+  for(const w of layout.wires){
+    if(w.output) continue;
+    const src = w.src || (w.lbl && ['A','B','Cin'].includes(w.lbl) ? w.lbl : null);
+    if(!src) {
+      hasInternal = true;
+    }
+  }
+
+  let internalDelay = 300;
   // Send input rays along wires
   for(const w of layout.wires){
     if(w.output)continue;
     if(w.hideIfNot==='B'&&ST.gate==='NOT')continue;
     // Determine if this wire carries a signal
-    const src=w.lbl&&['A','B','Cin'].includes(w.lbl)?w.lbl:null;
+    const src = w.src || (w.lbl && ['A','B','Cin'].includes(w.lbl) ? w.lbl : null);
     const hasSignal=src?ST[src]:true; // internal wires always fire
     if(!hasSignal)continue;
 
     const col=src?opColors[src]:(w.col||'#00d4ff');
-    const d=delay;
+    let d = 0;
+    if (!src) {
+      d = internalDelay;
+      internalDelay += 160;
+    }
     setTimeout(()=>{
       const r=new Ray(w.x1,w.y1,w.x2,w.y2,col,{lbl:w.lbl||''});
       // When this ray hits crystal, pulse it
@@ -782,33 +815,36 @@ function firePhotons(){
       };
       ST.rays.push(r);totalRays++;
     }, d);
-    delay+=160;
   }
 
   // After all input rays arrive, fire output rays
-  const outputDelay=delay+400;
+  const outputDelay = hasInternal ? (internalDelay + 100) : 400;
+  let outputFired = false;
+
   for(const w of layout.wires){
     if(!w.output)continue;
-    const isS=w.output==='S', isC=w.output==='C';
+    const isS = (w.output === 'S' || w.output === true);
+    const isC = (w.output === 'C');
     const val=isS?result.S:result.C;
     if(!val)continue;
+    
+    outputFired = true;
     const col=isS?'#00ffcc':'#f59e0b';
     setTimeout(()=>{
       const lastXtal=layout.crystals[layout.crystals.length-(isC?1:2)]||layout.crystals[layout.crystals.length-1];
       const sx=lastXtal?lastXtal.x:w.x1, sy=lastXtal?lastXtal.y:w.y1;
       const r=new Ray(w.x1||sx,w.y1||sy,w.x2,w.y2,col,{sz:3,lbl:w.lbl||''});
       r.onDone=()=>{
-        // Show outputs
-        updateOutputDisplay(result);
-        updateBitTrace(result);
-        ST.cycles++;ST.gates=layout.crystals.length;
-        document.getElementById('stC').textContent=ST.cycles;
-        document.getElementById('stG').textContent=ST.gates;
-        document.getElementById('stT').textContent=(Math.random()*.3+.05).toFixed(3)+' ps';
-        document.getElementById('cvSt').textContent=buildStatusStr(result);
+        completeSimulation(result, layout.crystals.length);
       };
       ST.rays.push(r);
     }, outputDelay+(isC?200:0));
+  }
+
+  if (!outputFired) {
+    setTimeout(() => {
+      completeSimulation(result, layout.crystals.length);
+    }, outputDelay + 600);
   }
 
   buildTruthTable();
@@ -915,9 +951,10 @@ const INFO={
     NOT:`<div class="info-box"><div class="ib-t">EFECTO KERR — INVERSION DE FASE</div><div class="ib-b">El foton A modifica el indice de refraccion, desviando el haz de referencia interno. Sin A, la referencia pasa libre: OUT=1.</div></div>`,
     XOR:`<div class="info-box"><div class="ib-t">INTERFEROMETRO MACH-ZEHNDER</div><div class="ib-b">El haz se divide en dos brazos. La diferencia de fase determina la salida: constructiva si A≠B, destructiva si A=B.</div></div>`
   },
-  ha:`<div class="info-box"><div class="ib-t">SEMI-SUMADOR OPTICO</div><div class="ib-b">Dos cristales en paralelo: XOR para la SUMA, AND para el ACARREO. El haz de entrada se divide (beam splitter) antes de llegar a ambos cristales.</div></div><div class="info-box"><div class="ib-t">PRIMER CIRCUITO COMPLETO</div><div class="ib-b">Este es el primer circuito logico real: dos cristales encadenados pueden sumar bits binarios. La base de toda aritmetica digital.</div></div>`,
-  fa:`<div class="info-box"><div class="ib-t">SUMADOR COMPLETO (5 CRISTALES)</div><div class="ib-b">HA1 (XOR+AND) suma A+B. HA2 (XOR+AND) suma el resultado con Cin. OR combina los acarreos. Total: 5 cristales para sumar 3 bits.</div></div><div class="info-box"><div class="ib-t">ACARREO EN CASCADA</div><div class="ib-b">El Carry Out de este sumador se conecta al Cin del siguiente bit. Asi se construye el sumador de n-bits encadenando Full Adders.</div></div>`,
-  alu:`<div class="info-box"><div class="ib-t">ALU 4-BIT FOTONICA</div><div class="ib-b">4 Full Adders encadenados. Cada bit es un foton independiente. Los carries viajan como haces de luz entre cristales.</div></div>`
+  ha:`<div class="info-box"><div class="ib-t">SEMI-SUMADOR OPTICO</div><div class="ib-b">Dos cristales en paralelo: XOR para la SUMA, AND para el ACARREO. El haz de entrada se divide (beam splitter) antes de llegar a ambos cristales.</div></div><div class="info-box"><div class="ib-t">PRIMER CIRCUITO COMPLETO</div><div class="ib-b">Este es el primer circuito logico real: dos cristales encadenados pueden sumar bits binarios. La base de toda aritmetica digital.</div></div><div style="margin-top: 1rem; text-align: center;"><a href="semisumador.html" style="font-family: var(--fm); font-size: 0.58rem; color: var(--cb); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid rgba(0, 212, 255, 0.2); background: rgba(0, 212, 255, 0.05); transition: all 0.25s;" onmouseover="this.style.borderColor=\'rgba(0, 212, 255, 0.5)\'; this.style.background=\'rgba(0, 212, 255, 0.1)\'" onmouseout="this.style.borderColor=\'rgba(0, 212, 255, 0.2)\'; this.style.background=\'rgba(0, 212, 255, 0.05)\'">🔬 Ver Simulación Física de Semisumador (Avanzado)</a></div>`,
+  fa:`<div class="info-box"><div class="ib-t">SUMADOR COMPLETO (5 CRISTALES)</div><div class="ib-b">HA1 (XOR+AND) suma A+B. HA2 (XOR+AND) suma el resultado con Cin. OR combina los acarreos. Total: 5 cristales para sumar 3 bits.</div></div><div class="info-box"><div class="ib-t">ACARREO EN CASCADA</div><div class="ib-b">El Carry Out de este sumador se conecta al Cin del siguiente bit. Asi se construye el sumador de n-bits encadenando Full Adders.</div></div><div style="margin-top: 1rem; text-align: center;"><a href="sumador_completo.html" style="font-family: var(--fm); font-size: 0.58rem; color: var(--cb); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid rgba(0, 212, 255, 0.2); background: rgba(0, 212, 255, 0.05); transition: all 0.25s;" onmouseover="this.style.borderColor=\'rgba(0, 212, 255, 0.5)\'; this.style.background=\'rgba(0, 212, 255, 0.1)\'" onmouseout="this.style.borderColor=\'rgba(0, 212, 255, 0.2)\'; this.style.background=\'rgba(0, 212, 255, 0.05)\'">🔬 Ver Simulación Física de Sumador Completo (Avanzado)</a></div>`,
+  alu:`<div class="info-box"><div class="ib-t">ALU 4-BIT FOTONICA</div><div class="ib-b">4 Full Adders encadenados. Cada bit es un foton independiente. Los carries viajan como haces de luz entre cristales.</div></div><div style="margin-top: 1rem; text-align: center;"><a href="alu_4bit.html" style="font-family: var(--fm); font-size: 0.58rem; color: var(--cb); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid rgba(0, 212, 255, 0.2); background: rgba(0, 212, 255, 0.05); transition: all 0.25s;" onmouseover="this.style.borderColor=\'rgba(0, 212, 255, 0.5)\'; this.style.background=\'rgba(0, 212, 255, 0.1)\'" onmouseout="this.style.borderColor=\'rgba(0, 212, 255, 0.2)\'; this.style.background=\'rgba(0, 212, 255, 0.05)\'">🔬 Ver Simulación Física de ALU 4-Bit (Avanzado)</a></div>`,
+  phys:`<div class="info-box"><div class="ib-t">REALIDAD FÍSICA EN CHIPS ÓPTICOS</div><div class="ib-b">La luz en guías de onda reales sufre atenuación, dispersión y pérdidas por inserción. Los amplificadores EDFA y el control Peltier de temperatura son cruciales para el cómputo coherente estable.</div></div><div style="margin-top: 1rem; text-align: center;"><a href="realidad_fisica.html" style="font-family: var(--fm); font-size: 0.58rem; color: var(--cb); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid rgba(0, 212, 255, 0.2); background: rgba(0, 212, 255, 0.05); transition: all 0.25s;" onmouseover="this.style.borderColor=\'rgba(0, 212, 255, 0.5)\'; this.style.background=\'rgba(0, 212, 255, 0.1)\'" onmouseout="this.style.borderColor=\'rgba(0, 212, 255, 0.2)\'; this.style.background=\'rgba(0, 212, 255, 0.05)\'">🔬 Ver Simulación Física Completa (Avanzado)</a></div>`
 };
 function updateInfo(){
   const m=ST.mode;

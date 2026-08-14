@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Semisumador Fotónico — Interferencia de Fase Coherente</title>
+<meta name="description" content="Simulación interactiva basada en física cuántica de un semisumador óptico (Half Adder) mediante interferencia de fase."/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --cb: #00d4ff; /* Alfa Laser (Cyan) */
+  --cv: #a855f7; /* Beta Laser (Purple) */
+  --cc: #00ffcc; /* XOR SUMA (Green-Cyan) */
+  --ca: #f59e0b; /* AND ACARREO (Amber) */
+  --cr: #ff4466; /* Destructive / Loss (Red-Pink) */
+  --bg: #030914;
+  --bg-gradient: radial-gradient(circle at 50% 50%, #07152c 0%, #030914 100%);
+  --card-bg: rgba(10, 25, 50, 0.28);
+  --card-border: rgba(0, 212, 255, 0.12);
+  --tx: #e2f4ff;
+  --tx2: rgba(226,244,255,0.5);
+  --fd: 'Orbitron', sans-serif;
+  --fb: 'Inter', sans-serif;
+  --fm: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--fb);
+  background: var(--bg);
+  background-image: var(--bg-gradient);
+  color: var(--tx);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+#bgc {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* HEADER */
+header {
+  padding: 1.2rem 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.15);
+  background: rgba(3, 9, 20, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.logo-orb {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--cb), var(--cv), var(--cc), var(--cb));
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  box-shadow: 0 0 22px rgba(0, 212, 255, 0.4);
+  animation: spin-h 10s linear infinite;
+}
+
+@keyframes spin-h {
+  to { filter: hue-rotate(360deg); }
+}
+
+.logo-name {
+  font-family: var(--fd);
+  font-size: 1.4rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+
+.logo-name em {
+  color: var(--cc);
+  font-style: normal;
+  text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+}
+
+.logo-sub {
+  font-family: var(--fm);
+  font-size: 0.6rem;
+  color: var(--tx2);
+  letter-spacing: .2em;
+  margin-top: 1px;
+}
+
+.back-link {
+  color: var(--tx2);
+  text-decoration: none;
+  font-family: var(--fd);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.25s;
+}
+
+.back-link:hover {
+  color: var(--cb);
+  border-color: rgba(0, 212, 255, 0.3);
+  background: rgba(0, 212, 255, 0.05);
+}
+
+/* MAIN */
+main {
+  display: grid;
+  grid-template-columns: 310px 1fr 310px;
+  gap: 1.5rem;
+  padding: 2rem 2.5rem;
+  flex: 1;
+  max-width: 1800px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* CARDS */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  padding: 1.4rem;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.card:hover {
+  border-color: rgba(0, 212, 255, 0.25);
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.05);
+}
+
+.ch {
+  font-family: var(--fd);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: .2em;
+  color: var(--cb);
+  margin-bottom: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ch::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, rgba(0, 212, 255, 0.3), transparent);
+}
+
+/* BEAM TOGGLES */
+.beam-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+
+.beam-lbl {
+  font-family: var(--fm);
+  font-size: 0.8rem;
+  width: 24px;
+  flex-shrink: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.btog {
+  flex: 1;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  font-family: var(--fd);
+  font-size: 0.65rem;
+  letter-spacing: .12em;
+  color: var(--tx2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.22s;
+}
+
+.btog.on {
+  background: rgba(0, 212, 255, 0.12);
+  border-color: rgba(0, 212, 255, 0.45);
+  color: var(--cb);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.1);
+}
+
+.btog .dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  transition: all 0.22s;
+}
+
+.btog.on .dot {
+  background: var(--cb);
+  box-shadow: 0 0 8px var(--cb);
+}
+
+.btog[data-beam="B"].on {
+  background: rgba(168, 85, 247, 0.12);
+  border-color: rgba(168, 85, 247, 0.45);
+  color: var(--cv);
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.1);
+}
+
+.btog[data-beam="B"].on .dot {
+  background: var(--cv);
+  box-shadow: 0 0 8px var(--cv);
+}
+
+/* DYNAMIC SLIDERS */
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.slider-lbl {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fm);
+  font-size: 0.62rem;
+  color: var(--tx2);
+}
+
+.slider-lbl span {
+  color: var(--cc);
+  font-weight: 700;
+}
+
+input[type=range] {
+  width: 100%;
+  accent-color: var(--cc);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.08);
+  height: 5px;
+  border-radius: 3px;
+  outline: none;
+}
+
+/* FIRE BUTTON */
+.fire {
+  width: 100%;
+  padding: 1rem;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--fd);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: .15em;
+  background: linear-gradient(135deg, var(--cb), var(--cv));
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+  box-shadow: 0 4px 20px rgba(0, 212, 255, 0.25);
+  margin-top: 0.5rem;
+}
+
+.fire::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--cc), var(--cb));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.fire:hover::before {
+  opacity: 1;
+}
+
+.fire:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(0, 212, 255, 0.45);
+}
+
+.fire span {
+  position: relative;
+  z-index: 1;
+}
+
+/* CENTER SIMULATOR COLUMN */
+.cv-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.cv-wrap {
+  background: rgba(2, 6, 15, 0.5);
+  border: 1px solid rgba(0, 212, 255, 0.15);
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: inset 0 0 25px rgba(0, 212, 255, 0.05);
+}
+
+.cv-wrap canvas {
+  width: 100%;
+  height: 480px;
+  display: block;
+}
+
+.cv-lbl {
+  position: absolute;
+  top: 1rem;
+  left: 1.3rem;
+  font-family: var(--fd);
+  font-size: 0.65rem;
+  letter-spacing: .18em;
+  color: rgba(0, 212, 255, 0.6);
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.2);
+}
+
+.cv-status {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--fm);
+  font-size: 0.65rem;
+  color: rgba(0, 212, 255, 0.45);
+  white-space: nowrap;
+  background: rgba(3, 9, 20, 0.7);
+  padding: 0.3rem 1rem;
+  border-radius: 100px;
+  border: 1px solid rgba(0, 212, 255, 0.1);
+}
+
+/* OSCILLOSCOPE CANVAS */
+.osc-card {
+  padding: 1.2rem;
+}
+
+.osc-wrap {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 0.5rem;
+}
+
+.osc-wrap canvas {
+  width: 100%;
+  height: 240px;
+  display: block;
+}
+
+/* POWER PROGRESS BARS */
+.pwr-row {
+  margin-top: 0.8rem;
+}
+
+.pwr-lbl-box {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fm);
+  font-size: 0.58rem;
+  color: var(--tx2);
+  margin-bottom: 0.25rem;
+}
+
+.pwr-lbl-box span:last-child {
+  font-weight: 700;
+}
+
+.pwr-track {
+  width: 100%;
+  height: 12px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  position: relative;
+}
+
+.pwr-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.4s ease;
+}
+
+.pwr-fill.sum-fill {
+  background: linear-gradient(90deg, var(--ca), var(--cc));
+  box-shadow: 0 0 8px var(--cc);
+}
+
+.pwr-fill.carry-fill {
+  background: linear-gradient(90deg, #ff4466, var(--ca));
+  box-shadow: 0 0 8px var(--ca);
+}
+
+.pwr-threshold-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ff4466;
+  box-shadow: 0 0 6px #ff4466;
+  z-index: 2;
+}
+
+/* OUTPUT STATE BOXES */
+.out-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.out-box {
+  padding: 0.75rem;
+  border-radius: 12px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: all 0.4s;
+  position: relative;
+  overflow: hidden;
+}
+
+.out-box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 255, 204, 0.05), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.out-box.lit-sum::before {
+  background: radial-gradient(circle at 50% 50%, rgba(0, 255, 204, 0.08), transparent 70%);
+  opacity: 1;
+}
+.out-box.lit-carry::before {
+  background: radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.08), transparent 70%);
+  opacity: 1;
+}
+
+.out-box.lit-sum {
+  border-color: var(--cc);
+  background: rgba(0, 255, 204, 0.03);
+  box-shadow: 0 0 14px rgba(0, 255, 204, 0.12);
+}
+
+.out-box.lit-carry {
+  border-color: var(--ca);
+  background: rgba(245, 158, 11, 0.03);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.12);
+}
+
+.out-lbl {
+  font-family: var(--fm);
+  font-size: 0.55rem;
+  color: var(--tx2);
+  margin-bottom: 0.3rem;
+}
+
+.out-val {
+  font-family: var(--fd);
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.15);
+  transition: all 0.4s;
+  line-height: 1.1;
+}
+
+.out-val.on-sum {
+  color: var(--cc);
+  text-shadow: 0 0 15px rgba(0, 255, 204, 0.65);
+}
+
+.out-val.on-carry {
+  color: var(--ca);
+  text-shadow: 0 0 15px rgba(245, 158, 11, 0.65);
+}
+
+.out-name {
+  font-family: var(--fd);
+  font-size: 0.52rem;
+  color: var(--tx2);
+  margin-top: 0.35rem;
+  letter-spacing: 0.1em;
+}
+
+/* TRUTH TABLE */
+.tt {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--fm);
+  font-size: 0.68rem;
+  margin-top: 0.5rem;
+}
+
+.tt th {
+  padding: 0.55rem 0.5rem;
+  color: var(--cb);
+  font-weight: 700;
+  letter-spacing: .08em;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+  text-align: center;
+}
+
+.tt td {
+  padding: 0.5rem 0.5rem;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  transition: all 0.2s;
+}
+
+.tt tr.hl td {
+  background: rgba(0, 212, 255, 0.1);
+  color: var(--cc);
+}
+
+.b1 {
+  color: var(--cc);
+  font-weight: 700;
+}
+
+.b0 {
+  color: var(--tx2);
+}
+
+.bca {
+  color: var(--ca);
+  font-weight: 700;
+}
+
+/* STATS */
+.stats-card {
+  padding: 1.2rem;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.stat-b {
+  text-align: center;
+  padding: 0.6rem;
+  background: rgba(0, 212, 255, 0.03);
+  border: 1px solid rgba(0, 212, 255, 0.08);
+  border-radius: 10px;
+}
+
+.stat-v {
+  font-family: var(--fd);
+  font-size: 0.95rem;
+  color: var(--cc);
+  font-weight: 700;
+}
+
+.stat-l {
+  font-family: var(--fm);
+  font-size: 0.58rem;
+  color: var(--tx2);
+  margin-top: 0.2rem;
+}
+
+/* PANEL WRAPPERS */
+.lp, .rp {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* DESCRIPTION BOX */
+.info-box {
+  padding: 0.9rem;
+  background: rgba(0, 212, 255, 0.03);
+  border-left: 3px solid var(--cb);
+  border-radius: 0 10px 10px 0;
+}
+
+.ib-t {
+  font-family: var(--fd);
+  font-size: 0.65rem;
+  color: var(--cb);
+  letter-spacing: .12em;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+
+.ib-b {
+  font-family: var(--fb);
+  font-size: 0.68rem;
+  color: var(--tx2);
+  line-height: 1.5;
+}
+
+footer {
+  padding: 1.2rem 2.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fm);
+  font-size: 0.62rem;
+  color: var(--tx2);
+  background: rgba(3, 9, 20, 0.6);
+}
+
+@media(max-width: 1100px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+}
+/* MODE TABS */
+.tabs{
+  display:flex;gap:.3rem;padding:.75rem 2rem;
+  background:rgba(0,0,0,0.3);border-bottom:1px solid rgba(255,255,255,0.06);
+  overflow-x:auto;
+}
+.tab{
+  padding:.5rem 1.1rem;border-radius:8px;cursor:pointer;
+  font-family:var(--fd);font-size:.62rem;letter-spacing:.12em;
+  border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);
+  color:var(--tx2);white-space:nowrap;transition:all .2s;
+  text-decoration: none;
+}
+.tab:hover{border-color:rgba(0,212,255,0.3);color:var(--cb);background:rgba(0,212,255,0.07);}
+.tab.active{border-color:var(--cc);color:var(--cc);background:rgba(0,255,204,0.1);box-shadow:0 0 12px rgba(0,255,204,0.15);}
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+<div class="shell">
+
+<header>
+  <div class="logo">
+    <div class="logo-orb">💡</div>
+    <div>
+      <div class="logo-name">Opti<em>LUN</em></div>
+      <div class="logo-sub">MODULO SEMISUMADOR FOTÓNICO</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <a href="index.html" class="back-link">
+      <span>← Volver al Sistema Completo</span>
+    </a>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <a href="index.html" class="tab" style="text-decoration: none;">◆ COMPUERTA SIMPLE</a>
+  <a href="semisumador.html" class="tab active" style="text-decoration: none;">◆◆ SEMISUMADOR (Half Adder)</a>
+  <a href="sumador_completo.html" class="tab" style="text-decoration: none;">◆◆◆ SUMADOR COMPLETO (Full Adder)</a>
+  <a href="alu_4bit.html" class="tab" style="text-decoration: none;">⚡ ALU 4-BIT</a>
+  <a href="realidad_fisica.html" class="tab" style="border-color:rgba(255,68,102,0.3);color:#ff8899; text-decoration: none;">🔬 REALIDAD FÍSICA</a>
+</div>
+
+<main>
+
+  <!-- LEFT COLUMN -->
+  <div class="lp">
+    
+    <!-- Module Header -->
+    <div class="card">
+      <div class="ch">⚙️ MÓDULO</div>
+      <div style="font-family: var(--fd); font-size: 0.8rem; font-weight: 700; text-align: center; color: var(--cc);">
+        ◆◆ SEMISUMADOR (Half Adder)
+      </div>
+      <div style="font-family: var(--fb); font-size: 0.65rem; color: var(--tx2); text-align: center; margin-top: 0.4rem; line-height: 1.4;">
+        Suma dos bits simples en paralelo mediante un interferómetro y un acoplador constructivo.
+      </div>
+    </div>
+
+    <!-- Beam inputs -->
+    <div class="card">
+      <div class="ch">🔦 HACES DE ENTRADA</div>
+      <div class="beam-row" id="rowA">
+        <div class="beam-lbl" style="color: var(--cb);">A</div>
+        <div class="btog" data-beam="A" id="tA">
+          <span>LÁSER ALFA (532nm)</span>
+          <div class="dot"></div>
+        </div>
+      </div>
+      <div class="beam-row" id="rowB">
+        <div class="beam-lbl" style="color: var(--cv);">B</div>
+        <div class="btog" data-beam="B" id="tB">
+          <span>LÁSER BETA (532nm)</span>
+          <div class="dot"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase and Wavelength controls -->
+    <div class="card">
+      <div class="ch">🎛️ CONTROLES FÍSICOS</div>
+      <div class="slider-row">
+        <div class="slider-lbl">Desfase Relativo <span id="valPhase">0</span>°</div>
+        <input type="range" id="sliderPhase" min="0" max="360" value="0" step="5"/>
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl">Longitud de Onda <span id="valWave">532</span> nm</div>
+        <input type="range" id="sliderWave" min="400" max="700" value="532" step="4"/>
+      </div>
+    </div>
+
+    <!-- Fire action -->
+    <button class="fire" id="fireBtn"><span>► DISPARAR FOTONES</span></button>
+
+  </div>
+
+  <!-- CENTER SIMULATOR COLUMN -->
+  <div class="cv-column">
+    
+    <div class="cv-wrap">
+      <div class="cv-lbl">🎛️ DISTRIBUCIÓN DE GUÍAS DE ONDA Y CRISTALES</div>
+      <canvas id="mc"></canvas>
+      <div class="cv-status" id="cvSt">Configura los haces y presiona DISPARAR FOTONES</div>
+    </div>
+
+    <!-- Informational box -->
+    <div class="card">
+      <div class="ch">📚 CÓMO FUNCIONA EL SEMISUMADOR OPTICO</div>
+      <div class="info-box" id="infoBox">
+        <div class="ib-t" id="infoTitle">SUMA FOTÓNICA EN PARALELO</div>
+        <div class="ib-b" id="infoText">
+          El semisumador fotónico utiliza **Y-splitters** para ramificar los haces láser de entrada A y B en paralelo hacia dos compuertas distintas:
+          <br/><br/>
+          1. **Compuerta XOR (Suma - S)**: Implementa la interferencia destructiva de fase. Cuando ambos fotones están en fase e ingresan juntos (1+1), se cancelan mutuamente, arrojando una suma de **0**.
+          <br/>
+          2. **Compuerta AND (Acarreo - C)**: Diseñada como una compuerta constructiva. Requiere la energía de ambos haces para superar el umbral de activación. Con ambos haces activos, produce un acarreo de **1**.
+          <br/><br/>
+          El desfase relativo modula cómo interaccionan las ondas, demostrando procesamiento paralelo coherente a la velocidad de la luz.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="rp">
+
+    <!-- Oscilloscopes -->
+    <div class="card osc-card">
+      <div class="ch">📊 ANÁLISIS DE FASE DUAL</div>
+      
+      <!-- XOR Channel -->
+      <div style="font-family: var(--fm); font-weight: 700; font-size: 0.55rem; color: var(--cc); margin-bottom: 0.2rem;">CANAL SUMA (XOR)</div>
+      <div class="pwr-row" style="margin-top: 0; margin-bottom: 0.4rem;">
+        <div class="pwr-lbl-box">
+          <span>Potencia (P_XOR)</span>
+          <span id="pwrValXOR">0.0 mW</span>
+        </div>
+        <div class="pwr-track" style="height: 8px;">
+          <div class="pwr-fill sum-fill" id="pwrFillXOR"></div>
+          <div class="pwr-threshold-line" id="threshXOR" style="left: 40%;"></div>
+        </div>
+      </div>
+
+      <!-- AND Channel -->
+      <div style="font-family: var(--fm); font-weight: 700; font-size: 0.55rem; color: var(--ca); margin-bottom: 0.2rem; margin-top: 0.6rem;">CANAL ACARREO (AND)</div>
+      <div class="pwr-row" style="margin-top: 0; margin-bottom: 0.5rem;">
+        <div class="pwr-lbl-box">
+          <span>Potencia (P_AND)</span>
+          <span id="pwrValAND">0.0 mW</span>
+        </div>
+        <div class="pwr-track" style="height: 8px;">
+          <div class="pwr-fill carry-fill" id="pwrFillAND"></div>
+          <div class="pwr-threshold-line" id="threshAND" style="left: 70%;"></div>
+        </div>
+      </div>
+
+      <div style="font-family: var(--fm); font-size: 0.52rem; color: var(--tx2); text-align: center; margin-top: 0.8rem; margin-bottom: 0.3rem;">Osciloscopio Superposición de Ondas (S y C)</div>
+      <div class="osc-wrap">
+        <canvas id="oc"></canvas>
+      </div>
+    </div>
+
+    <!-- Output states -->
+    <div class="card">
+      <div class="ch">💎 SALIDAS DE DETECTORES</div>
+      <div class="out-grid">
+        <div class="out-box" id="outSum">
+          <div class="out-lbl">SUMA (S)</div>
+          <div class="out-val" id="outSumVal">0</div>
+          <div class="out-name">XOR FOTÓNICO</div>
+        </div>
+        <div class="out-box" id="outCarry">
+          <div class="out-lbl">ACARREO (C)</div>
+          <div class="out-val" id="outCarryVal">0</div>
+          <div class="out-name">AND FOTÓNICO</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Truth table -->
+    <div class="card">
+      <div class="ch">📋 TABLA DE VERDAD (HA)</div>
+      <table class="tt">
+        <thead id="ttHead"></thead>
+        <tbody id="ttBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Statistics -->
+    <div class="card stats-card">
+      <div class="ch">⚙️ METRICAS DE OPERACIÓN</div>
+      <div class="stat-grid">
+        <div class="stat-b"><div class="stat-v" id="stC">0</div><div class="stat-l">CICLOS</div></div>
+        <div class="stat-b"><div class="stat-v" id="stG">2</div><div class="stat-l">CRISTALES</div></div>
+        <div class="stat-b"><div class="stat-v" id="stF">0</div><div class="stat-l">FOTONES</div></div>
+        <div class="stat-b"><div class="stat-v" style="color: var(--ca);" id="stT">0.000 ps</div><div class="stat-l">RETARDO</div></div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer>
+  <div>© 2026 UNIDA LUN ÓPTICA — Laboratorio de Cómputo Coherente</div>
+  <div>Tecnología de Silicio Fotónico Integrado</div>
+</footer>
+
+</div>
+
+<script>
+// ── Canvas background particles ─────────────────────────────────
+(function(){
+  const c=document.getElementById('bgc'), cx=c.getContext('2d');
+  const stars=[];
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  
+  for(let i=0;i<65;i++) stars.push({
+    x:Math.random()*window.innerWidth, y:Math.random()*window.innerHeight,
+    r:Math.random()*1.3, a:Math.random()*.5+.1, v:Math.random()*.0025+(Math.random()<.5?1:-1)*.0008
+  });
+  
+  (function loop(){
+    cx.fillStyle='#020711'; cx.fillRect(0,0,c.width,c.height);
+    for(const s of stars){
+      s.a+=s.v; if(s.a>0.6||s.a<0.05) s.v*=-1;
+      cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      cx.fillStyle=`rgba(0,212,255,${s.a.toFixed(2)})`; cx.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+// ── Application State ──────────────────────────────────────────
+const ST = {
+  A: 0,
+  B: 0,
+  phase: 0, // degrees
+  wave: 532, // nm
+  rays: [],
+  cycles: 0,
+  photons: 0,
+  activeXORPulse: 0,
+  activeANDPulse: 0,
+  _simCompleted: false,
+  animating: false
+};
+
+const opColors = { A: '#00ffcc', B: '#a855f7' };
+
+// ── Main Canvas setup ──────────────────────────────────────────
+const MC = document.getElementById('mc'), ctx = MC.getContext('2d');
+function resizeMC() {
+  const r = MC.parentElement.getBoundingClientRect();
+  MC.width = Math.floor(r.width);
+  MC.height = 480;
+}
+resizeMC();
+window.addEventListener('resize', () => { resizeMC(); });
+
+// ── Ray class for path-following photons ───────────────────────
+class PathRay {
+  constructor(path, col, opts={}) {
+    this.path = path;
+    this.col = col;
+    this.spd = (opts.spd || 4.2) + Math.random() * 0.8;
+    this.progress = 0;
+    this.done = false;
+    this.trail = [];
+    this.sz = opts.sz || 3;
+    this.onDone = opts.onDone || null;
+    this.lbl = opts.lbl || '';
+    this.isGhost = opts.isGhost || false;
+  }
+  update() {
+    this.progress += this.spd;
+    if (this.progress >= this.path.length - 1) {
+      this.progress = this.path.length - 1;
+      this.done = true;
+      if (this.onDone) this.onDone();
+      return;
+    }
+    const pt = this.path[Math.floor(this.progress)];
+    this.x = pt.x;
+    this.y = pt.y;
+    this.trail.push({x: this.x, y: this.y});
+    if (this.trail.length > 25) this.trail.shift();
+  }
+  draw() {
+    if (this.isGhost) {
+      ctx.save();
+      ctx.setLineDash([2, 8]);
+      ctx.strokeStyle = this.col + '15';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(this.path[0].x, this.path[0].y);
+      for(let i=1; i<this.path.length; i++) ctx.lineTo(this.path[i].x, this.path[i].y);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    
+    ctx.save();
+    for (let i = 0; i < this.trail.length; i++) {
+      const t = this.trail[i], p = i / this.trail.length;
+      const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, this.sz * 2.2 * p);
+      g.addColorStop(0, this.col + Math.floor(p * 0.7 * 255).toString(16).padStart(2, '0'));
+      g.addColorStop(1, this.col + '00');
+      ctx.beginPath(); ctx.arc(t.x, t.y, this.sz * 2.2 * p, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+    }
+    if (this.x !== undefined && this.y !== undefined) {
+      const g = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.sz * 3.5);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.3, this.col + 'ee');
+      g.addColorStop(1, this.col + '00');
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.sz * 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+      
+      if (this.lbl) {
+        ctx.fillStyle = this.col;
+        ctx.font = 'bold 9px "JetBrains Mono",monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(this.lbl, this.x, this.y - 12);
+      }
+    }
+    ctx.restore();
+  }
+}
+
+// ── Path Generation ────────────────────────────────────────────
+function getBezierPoints(x1, y1, cp1x, cp1y, cp2x, cp2y, x2, y2, steps = 110) {
+  const points = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const mt = 1 - t;
+    const cx = mt*mt*mt*x1 + 3*mt*mt*t*cp1x + 3*mt*t*t*cp2x + t*t*t*x2;
+    const cy = mt*mt*mt*y1 + 3*mt*mt*t*cp1y + 3*mt*t*t*cp2y + t*t*t*y2;
+    points.push({x: cx, y: cy});
+  }
+  return points;
+}
+
+// ── Physical Logic Engine ──────────────────────────────────────
+const THRESHOLD_XOR = 2.0;
+const THRESHOLD_AND = 7.0;
+
+function computePhysicsOutput() {
+  const phi = ST.phase * Math.PI / 180;
+  const Pa = ST.A * 5.0; // Input power: 5mW per active laser
+  const Pb = ST.B * 5.0;
+  
+  // XOR (SUM) - Destructive combiner
+  const P_XOR = 0.5 * (Pa + Pb - 2.0 * Math.sqrt(Pa * Pb) * Math.cos(phi));
+  const sumVal = P_XOR >= THRESHOLD_XOR ? 1 : 0;
+  
+  // AND (CARRY) - Constructive combiner
+  const P_AND = 0.5 * (Pa + Pb + 2.0 * Math.sqrt(Pa * Pb) * Math.cos(phi));
+  const carryVal = P_AND >= THRESHOLD_AND ? 1 : 0;
+  
+  return {
+    P_XOR: Math.max(0, P_XOR),
+    P_AND: Math.max(0, P_AND),
+    sumVal,
+    carryVal
+  };
+}
+
+// ── Drawing crystals, grids, and static guides ────────────────
+function drawGrid(){
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.025)';
+  ctx.lineWidth = 0.5;
+  for(let x=0; x<MC.width; x+=40){
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,MC.height); ctx.stroke();
+  }
+  for(let y=0; y<MC.height; y+=40){
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(MC.width,y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCrystal(key, x, y, size, pulse, active) {
+  const W = size * 0.95, H = size * 0.8;
+  const col = key === 'XOR' ? '#ff4466' : '#00ffcc';
+  const label = key;
+  
+  ctx.save();
+  if (active || pulse > 0) {
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 15 + pulse * 45;
+  }
+  
+  ctx.beginPath();
+  // XOR shape is mach-zehnder (diamond with inner wave guides), AND is simple diamond
+  if (key === 'XOR') {
+    ctx.moveTo(x, y - H); ctx.lineTo(x + W * 0.8, y); ctx.lineTo(x, y + H); ctx.lineTo(x - W * 0.8, y);
+  } else {
+    ctx.moveTo(x, y - H); ctx.lineTo(x + W, y); ctx.lineTo(x, y + H); ctx.lineTo(x - W, y);
+  }
+  ctx.closePath();
+  
+  const fillAlpha = active ? 0.35 : 0.07;
+  const grd = ctx.createRadialGradient(x, y - H * 0.25, 0, x, y, Math.max(W, H) * 1.5);
+  grd.addColorStop(0, col + Math.floor((fillAlpha + pulse * 0.35) * 255).toString(16).padStart(2, '0'));
+  grd.addColorStop(1, col + '04');
+  
+  ctx.fillStyle = grd; ctx.fill();
+  ctx.strokeStyle = col + (active ? 'dd' : '33');
+  ctx.lineWidth = active ? 2 : 1;
+  ctx.stroke();
+  
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = col + (active ? '35' : '10');
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(x, y - H); ctx.lineTo(x, y + H);
+  ctx.moveTo(x - W, y); ctx.lineTo(x + W, y);
+  ctx.stroke();
+  
+  ctx.fillStyle = active ? '#ffffff' : col + 'aa';
+  ctx.font = `bold ${Math.min(size * 0.23, 14)}px 'Orbitron', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y);
+  
+  ctx.fillStyle = col + (active ? 'aa' : '44');
+  ctx.font = "6px 'JetBrains Mono', monospace";
+  ctx.fillText(key === 'XOR' ? "SUMA (S)" : "ACARREO (C)", x, y + H + 12);
+  
+  if (pulse > 0) {
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(W, H) * (1.0 + pulse * 0.9), 0, Math.PI * 2);
+    ctx.lineWidth = 1.2;
+    
+    const physRes = computePhysicsOutput();
+    const isOutActive = key === 'XOR' ? (physRes.sumVal === 1) : (physRes.carryVal === 1);
+    
+    if (isOutActive) {
+      ctx.strokeStyle = `rgba(0, 255, 204, ${Math.max(0, 1 - pulse).toFixed(2)})`;
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = `rgba(255, 68, 102, ${Math.max(0, 1 - pulse).toFixed(2)})`;
+      ctx.setLineDash([3, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  ctx.restore();
+}
+
+function drawWaveguide(path, col, active) {
+  ctx.save();
+  ctx.strokeStyle = col + (active ? '48' : '0d');
+  ctx.lineWidth = active ? 2.5 : 1.2;
+  ctx.beginPath();
+  ctx.moveTo(path[0].x, path[0].y);
+  for (let i = 1; i < path.length; i++) {
+    ctx.lineTo(path[i].x, path[i].y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ── Fire simulation routine ─────────────────────────────────────
+function fireSimulation() {
+  if (ST.animating) return;
+  ST.animating = true;
+  ST._simCompleted = false;
+  ST.rays = [];
+  ST.activeXORPulse = 0;
+  ST.activeANDPulse = 0;
+  
+  document.getElementById('fireBtn').disabled = true;
+  document.getElementById('cvSt').textContent = "Disparando fotones paralelos por Y-splitters...";
+
+  const W = MC.width, H = MC.height;
+  const CX = W / 2, CY = H / 2;
+  const cxSize = Math.max(36, Math.min(60, W * 0.08));
+  const pad = Math.floor(cxSize * 1.25);
+  const xLabels = 45;
+  const xOut = W - 45;
+
+  // Waveguides configurations matching exact canvas size
+  const pathA1 = getBezierPoints(xLabels, CY - 120, xLabels + (CX - pad - xLabels) * 0.4, CY - 120, xLabels + (CX - pad - xLabels) * 0.7, CY - 90, CX - pad, CY - 90);
+  const pathA2 = getBezierPoints(xLabels, CY - 120, xLabels + (CX - pad - xLabels) * 0.4, CY - 120, xLabels + (CX - pad - xLabels) * 0.7, CY + 60, CX - pad, CY + 60);
+  const pathB1 = getBezierPoints(xLabels, CY + 120, xLabels + (CX - pad - xLabels) * 0.4, CY + 120, xLabels + (CX - pad - xLabels) * 0.7, CY - 60, CX - pad, CY - 60);
+  const pathB2 = getBezierPoints(xLabels, CY + 120, xLabels + (CX - pad - xLabels) * 0.4, CY + 120, xLabels + (CX - pad - xLabels) * 0.7, CY + 90, CX - pad, CY + 90);
+
+  const pathOutS = getBezierPoints(CX + pad, CY - 75, CX + pad + (xOut - CX - pad) * 0.3, CY - 75, CX + pad + (xOut - CX - pad) * 0.7, CY - 75, xOut, CY - 75);
+  const pathOutC = getBezierPoints(CX + pad, CY + 75, CX + pad + (xOut - CX - pad) * 0.3, CY + 75, CX + pad + (xOut - CX - pad) * 0.7, CY + 75, xOut, CY + 75);
+
+  const physRes = computePhysicsOutput();
+
+  const hasA = ST.A === 1;
+  const hasB = ST.B === 1;
+
+  let arrivedXOR = 0;
+  let arrivedAND = 0;
+  
+  const expectedBeams = (hasA ? 1 : 0) + (hasB ? 1 : 0);
+
+  const checkXORArrival = () => {
+    arrivedXOR++;
+    if (arrivedXOR >= Math.max(1, expectedBeams)) {
+      ST.activeXORPulse = 1.0;
+      if (physRes.sumVal === 1) {
+        setTimeout(() => {
+          const rayOutS = new PathRay(pathOutS, '#00ffcc', { spd: 4.8, sz: 3.5, lbl: 'SUM (S)' });
+          rayOutS.onDone = checkFinalCompletion;
+          ST.rays.push(rayOutS);
+        }, 150);
+      } else {
+        setTimeout(checkFinalCompletion, 900);
+      }
+    }
+  };
+
+  const checkANDArrival = () => {
+    arrivedAND++;
+    if (arrivedAND >= Math.max(1, expectedBeams)) {
+      ST.activeANDPulse = 1.0;
+      if (physRes.carryVal === 1) {
+        setTimeout(() => {
+          const rayOutC = new PathRay(pathOutC, '#f59e0b', { spd: 4.8, sz: 3.5, lbl: 'CARRY (C)' });
+          rayOutC.onDone = checkFinalCompletion;
+          ST.rays.push(rayOutC);
+        }, 150);
+      } else {
+        setTimeout(checkFinalCompletion, 900);
+      }
+    }
+  };
+
+  let finishedCompletions = 0;
+  const expectedCompletions = 2; // XOR flow and AND flow
+  
+  function checkFinalCompletion() {
+    finishedCompletions++;
+    if (finishedCompletions >= expectedCompletions) {
+      completeSim(physRes);
+    }
+  }
+
+  // Launch rays
+  if (hasA) {
+    // splits A to both gates
+    const rA1 = new PathRay(pathA1, '#00ffcc', { spd: 4.5, sz: 2.8, lbl: 'A_xor' });
+    rA1.onDone = checkXORArrival;
+    ST.rays.push(rA1);
+    
+    const rA2 = new PathRay(pathA2, '#00ffcc', { spd: 4.5, sz: 2.8, lbl: 'A_and' });
+    rA2.onDone = checkANDArrival;
+    ST.rays.push(rA2);
+    
+    ST.photons += 2;
+  }
+  
+  if (hasB) {
+    // splits B to both gates
+    const rB1 = new PathRay(pathB1, '#a855f7', { spd: 4.5, sz: 2.8, lbl: 'B_xor' });
+    rB1.onDone = checkXORArrival;
+    ST.rays.push(rB1);
+    
+    const rB2 = new PathRay(pathB2, '#a855f7', { spd: 4.5, sz: 2.8, lbl: 'B_and' });
+    rB2.onDone = checkANDArrival;
+    ST.rays.push(rB2);
+    
+    ST.photons += 2;
+  }
+
+  // If inputs are 0, still trigger logic execution
+  if (!hasA && !hasB) {
+    setTimeout(() => {
+      checkXORArrival();
+      checkANDArrival();
+    }, 400);
+  }
+
+  document.getElementById('stF').textContent = ST.photons;
+}
+
+function completeSim(physRes) {
+  if (ST._simCompleted) return;
+  ST._simCompleted = true;
+  ST.animating = false;
+  
+  document.getElementById('fireBtn').disabled = false;
+  document.getElementById('cvSt').textContent = "Suma aritmética completada.";
+
+  ST.cycles++;
+  document.getElementById('stC').textContent = ST.cycles;
+  document.getElementById('stT').textContent = (Math.random() * 0.15 + 0.1).toFixed(3) + ' ps';
+  
+  updateOutputUI(physRes);
+  buildTruthTable();
+}
+
+function updateOutputUI(physRes) {
+  const sumVal = document.getElementById('outSumVal');
+  const sumBox = document.getElementById('outSum');
+  const carryVal = document.getElementById('outCarryVal');
+  const carryBox = document.getElementById('outCarry');
+  
+  sumVal.textContent = physRes.sumVal;
+  sumVal.className = 'out-val' + (physRes.sumVal ? ' on-sum' : '');
+  sumBox.className = 'out-box' + (physRes.sumVal ? ' lit-sum' : '');
+
+  carryVal.textContent = physRes.carryVal;
+  carryVal.className = 'out-val' + (physRes.carryVal ? ' on-carry' : '');
+  carryBox.className = 'out-box' + (physRes.carryVal ? ' lit-carry' : '');
+}
+
+// ── Draw main scene ─────────────────────────────────────────────
+(function loop(){
+  ctx.clearRect(0, 0, MC.width, MC.height);
+  drawGrid();
+  
+  const W = MC.width, H = MC.height;
+  const CX = W / 2, CY = H / 2;
+  const cxSize = Math.max(36, Math.min(60, W * 0.08));
+  const pad = Math.floor(cxSize * 1.25);
+  const xLabels = 45;
+  const xOut = W - 45;
+
+  const pathA1 = getBezierPoints(xLabels, CY - 120, xLabels + (CX - pad - xLabels) * 0.4, CY - 120, xLabels + (CX - pad - xLabels) * 0.7, CY - 90, CX - pad, CY - 90);
+  const pathA2 = getBezierPoints(xLabels, CY - 120, xLabels + (CX - pad - xLabels) * 0.4, CY - 120, xLabels + (CX - pad - xLabels) * 0.7, CY + 60, CX - pad, CY + 60);
+  const pathB1 = getBezierPoints(xLabels, CY + 120, xLabels + (CX - pad - xLabels) * 0.4, CY + 120, xLabels + (CX - pad - xLabels) * 0.7, CY - 60, CX - pad, CY - 60);
+  const pathB2 = getBezierPoints(xLabels, CY + 120, xLabels + (CX - pad - xLabels) * 0.4, CY + 120, xLabels + (CX - pad - xLabels) * 0.7, CY + 90, CX - pad, CY + 90);
+
+  const pathOutS = getBezierPoints(CX + pad, CY - 75, CX + pad + (xOut - CX - pad) * 0.3, CY - 75, CX + pad + (xOut - CX - pad) * 0.7, CY - 75, xOut, CY - 75);
+  const pathOutC = getBezierPoints(CX + pad, CY + 75, CX + pad + (xOut - CX - pad) * 0.3, CY + 75, CX + pad + (xOut - CX - pad) * 0.7, CY + 75, xOut, CY + 75);
+
+  // Draw waveguides
+  drawWaveguide(pathA1, '#00ffcc', ST.A === 1);
+  drawWaveguide(pathA2, '#00ffcc', ST.A === 1);
+  drawWaveguide(pathB1, '#a855f7', ST.B === 1);
+  drawWaveguide(pathB2, '#a855f7', ST.B === 1);
+
+  const physRes = computePhysicsOutput();
+  drawWaveguide(pathOutS, '#00ffcc', physRes.sumVal === 1);
+  drawWaveguide(pathOutC, '#f59e0b', physRes.carryVal === 1);
+
+  // Labels
+  ctx.save();
+  ctx.font = 'bold 9px "Orbitron",sans-serif';
+  ctx.textBaseline = 'middle';
+  
+  ctx.fillStyle = ST.A ? '#00ffcc' : 'rgba(255,255,255,0.2)';
+  ctx.fillText(`ENTRADA A (${ST.A})`, xLabels, CY - 135);
+  ctx.fillStyle = ST.B ? '#a855f7' : 'rgba(255,255,255,0.2)';
+  ctx.fillText(`ENTRADA B (${ST.B})`, xLabels, CY + 135);
+  
+  ctx.fillStyle = physRes.sumVal ? '#00ffcc' : 'rgba(255,255,255,0.2)';
+  ctx.textAlign = 'right';
+  ctx.fillText(`SUMA S (${physRes.sumVal})`, xOut, CY - 90);
+  
+  ctx.fillStyle = physRes.carryVal ? '#f59e0b' : 'rgba(255,255,255,0.2)';
+  ctx.fillText(`ACARREO C (${physRes.carryVal})`, xOut, CY + 90);
+  ctx.restore();
+
+  // Draw two crystals: XOR at top, AND at bottom
+  drawCrystal('XOR', CX, CY - 75, cxSize, ST.activeXORPulse, ST.animating);
+  drawCrystal('AND', CX, CY + 75, cxSize, ST.activeANDPulse, ST.animating);
+
+  if (ST.activeXORPulse > 0) ST.activeXORPulse = Math.max(0, ST.activeXORPulse - 0.022);
+  if (ST.activeANDPulse > 0) ST.activeANDPulse = Math.max(0, ST.activeANDPulse - 0.022);
+
+  // Draw moving rays
+  for (let i = ST.rays.length - 1; i >= 0; i--) {
+    const r = ST.rays[i];
+    r.update();
+    r.draw();
+    if (r.done) {
+      ST.rays.splice(i, 1);
+    }
+  }
+
+  requestAnimationFrame(loop);
+})();
+
+// ── Electromagnetic Oscilloscope Canvas ────────────────────────
+const OC = document.getElementById('oc'), octx = OC.getContext('2d');
+function drawOscilloscope() {
+  octx.fillStyle = '#050c18';
+  octx.fillRect(0, 0, OC.width, OC.height);
+  
+  const midY1 = 60; // XOR channel center
+  const midY2 = 180; // AND channel center
+  
+  // Division lines
+  octx.strokeStyle = 'rgba(0, 212, 255, 0.1)';
+  octx.lineWidth = 1.0;
+  octx.beginPath();
+  octx.moveTo(0, 120); octx.lineTo(OC.width, 120); // Divider
+  octx.stroke();
+
+  // Axis references
+  octx.strokeStyle = 'rgba(0, 212, 255, 0.04)';
+  octx.lineWidth = 0.7;
+  octx.beginPath();
+  octx.moveTo(0, midY1); octx.lineTo(OC.width, midY1);
+  octx.moveTo(0, midY2); octx.lineTo(OC.width, midY2);
+  octx.stroke();
+
+  const amp = 11;
+  const freq = (2.0 * Math.PI) / (OC.width / (ST.wave / 140));
+  const phaseShift = ST.phase * Math.PI / 180;
+
+  // Draw inputs in XOR (Upper half)
+  if (ST.A === 1) {
+    octx.strokeStyle = 'rgba(0, 255, 204, 0.25)';
+    octx.lineWidth = 0.75;
+    octx.beginPath();
+    for (let x = 0; x < OC.width; x++) {
+      const y = midY1 + Math.sin(x * freq) * amp;
+      if (x === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
+    }
+    octx.stroke();
+  }
+  if (ST.B === 1) {
+    octx.strokeStyle = 'rgba(168, 85, 247, 0.25)';
+    octx.lineWidth = 0.75;
+    octx.beginPath();
+    for (let x = 0; x < OC.width; x++) {
+      const y = midY1 + Math.sin(x * freq + phaseShift) * amp;
+      if (x === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
+    }
+    octx.stroke();
+  }
+
+  // Draw inputs in AND (Lower half)
+  if (ST.A === 1) {
+    octx.strokeStyle = 'rgba(0, 255, 204, 0.25)';
+    octx.lineWidth = 0.75;
+    octx.beginPath();
+    for (let x = 0; x < OC.width; x++) {
+      const y = midY2 + Math.sin(x * freq) * amp;
+      if (x === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
+    }
+    octx.stroke();
+  }
+  if (ST.B === 1) {
+    octx.strokeStyle = 'rgba(168, 85, 247, 0.25)';
+    octx.lineWidth = 0.75;
+    octx.beginPath();
+    for (let x = 0; x < OC.width; x++) {
+      const y = midY2 + Math.sin(x * freq + phaseShift) * amp;
+      if (x === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
+    }
+    octx.stroke();
+  }
+
+  // XOR superposition result (Subtractive)
+  octx.save();
+  octx.strokeStyle = 'var(--cc)';
+  octx.lineWidth = 1.8;
+  octx.shadowColor = 'var(--cc)';
+  octx.shadowBlur = 4;
+  octx.beginPath();
+  for (let x = 0; x < OC.width; x++) {
+    const yA = ST.A === 1 ? Math.sin(x * freq) * amp : 0;
+    const yB = ST.B === 1 ? Math.sin(x * freq + phaseShift) * amp : 0;
+    // subtraction wave for XOR
+    const combinedY = midY1 + yA - yB;
+    if (x === 0) octx.moveTo(x, combinedY); else octx.lineTo(x, combinedY);
+  }
+  octx.stroke();
+  octx.restore();
+
+  // AND superposition result (Additive)
+  octx.save();
+  octx.strokeStyle = 'var(--ca)';
+  octx.lineWidth = 1.8;
+  octx.shadowColor = 'var(--ca)';
+  octx.shadowBlur = 4;
+  octx.beginPath();
+  for (let x = 0; x < OC.width; x++) {
+    const yA = ST.A === 1 ? Math.sin(x * freq) * amp : 0;
+    const yB = ST.B === 1 ? Math.sin(x * freq + phaseShift) * amp : 0;
+    // addition wave for AND
+    const combinedY = midY2 + yA + yB;
+    if (x === 0) octx.moveTo(x, combinedY); else octx.lineTo(x, combinedY);
+  }
+  octx.stroke();
+  octx.restore();
+}
+
+function updateWaveUI() {
+  const physRes = computePhysicsOutput();
+  
+  // XOR Suma
+  const fillXOR = document.getElementById('pwrFillXOR');
+  const fillPctXOR = Math.min(100, (physRes.P_XOR / 11.0) * 100);
+  fillXOR.style.width = `${fillPctXOR}%`;
+  document.getElementById('pwrValXOR').textContent = `${physRes.P_XOR.toFixed(1)} mW`;
+
+  // AND Acarreo
+  const fillAND = document.getElementById('pwrFillAND');
+  const fillPctAND = Math.min(100, (physRes.P_AND / 11.0) * 100);
+  fillAND.style.width = `${fillPctAND}%`;
+  document.getElementById('pwrValAND').textContent = `${physRes.P_AND.toFixed(1)} mW`;
+
+  updateOutputUI(physRes);
+}
+
+setInterval(() => {
+  OC.width = OC.parentElement.clientWidth;
+  OC.height = 240;
+  drawOscilloscope();
+}, 40);
+
+// ── Truth Table builder ────────────────────────────────────────
+function buildTruthTable() {
+  const head = document.getElementById('ttHead');
+  const body = document.getElementById('ttBody');
+  head.innerHTML = '';
+  body.innerHTML = '';
+  
+  const th = document.createElement('tr');
+  ['A', 'B', 'S (XOR)', 'C (AND)'].forEach(c => {
+    const t = document.createElement('th');
+    t.textContent = c;
+    th.appendChild(t);
+  });
+  head.appendChild(th);
+  
+  const rows = [[0,0], [0,1], [1,0], [1,1]];
+  
+  rows.forEach(([a, b]) => {
+    const tr = document.createElement('tr');
+    const isCurrent = (a === ST.A && b === ST.B);
+    if (isCurrent) tr.className = 'hl';
+    
+    // Inputs A and B
+    [a, b].forEach(v => {
+      const td = document.createElement('td');
+      td.className = v ? 'b1' : 'b0';
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+    
+    // Suma (S)
+    const phi = ST.phase * Math.PI / 180;
+    const Pa = a * 5.0;
+    const Pb = b * 5.0;
+    const P_XOR = 0.5 * (Pa + Pb - 2.0 * Math.sqrt(Pa * Pb) * Math.cos(phi));
+    const sVal = P_XOR >= THRESHOLD_XOR ? 1 : 0;
+    
+    const tdS = document.createElement('td');
+    tdS.className = sVal ? 'b1' : 'b0';
+    tdS.textContent = sVal;
+    tr.appendChild(tdS);
+
+    // Acarreo (C)
+    const P_AND = 0.5 * (Pa + Pb + 2.0 * Math.sqrt(Pa * Pb) * Math.cos(phi));
+    const cVal = P_AND >= THRESHOLD_AND ? 1 : 0;
+    
+    const tdC = document.createElement('td');
+    tdC.className = cVal ? 'bca' : 'b0';
+    tdC.textContent = cVal;
+    tr.appendChild(tdC);
+    
+    body.appendChild(tr);
+  });
+}
+
+// ── Setup Event Listeners ──────────────────────────────────────
+['A', 'B'].forEach(beam => {
+  const el = document.getElementById('t' + beam);
+  el.addEventListener('click', () => {
+    if (ST.animating) return;
+    el.classList.toggle('on');
+    ST[beam] = el.classList.contains('on') ? 1 : 0;
+    
+    updateWaveUI();
+    buildTruthTable();
+  });
+});
+
+const sliderPhase = document.getElementById('sliderPhase');
+const valPhase = document.getElementById('valPhase');
+sliderPhase.addEventListener('input', () => {
+  ST.phase = parseInt(sliderPhase.value);
+  valPhase.textContent = ST.phase;
+  updateWaveUI();
+  buildTruthTable();
+});
+
+const sliderWave = document.getElementById('sliderWave');
+const valWave = document.getElementById('valWave');
+sliderWave.addEventListener('input', () => {
+  ST.wave = parseInt(sliderWave.value);
+  valWave.textContent = ST.wave;
+  updateWaveUI();
+});
+
+document.getElementById('fireBtn').addEventListener('click', () => {
+  fireSimulation();
+});
+
+// ── Initial Setup ──────────────────────────────────────────────
+updateWaveUI();
+buildTruthTable();
+</script>
+</body>
+</html>

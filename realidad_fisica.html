@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Realidad Física del Chip — Cómputo Coherente y Pérdidas Reales</title>
+<meta name="description" content="Simulador avanzado de la física óptica de OptiLUN, modelando atenuación, ruido de fase, amplificación EDFA y latencias."/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --cb: #00d4ff; /* Alfa Laser (Cyan) */
+  --cv: #a855f7; /* Beta Laser (Purple) */
+  --cc: #00ffcc; /* XOR (Green-Cyan) */
+  --ca: #f59e0b; /* AND/OR/EDFA (Amber/Orange) */
+  --cr: #ff4466; /* Loss/Thermal Alert (Red-Pink) */
+  --bg: #030914;
+  --bg-gradient: radial-gradient(circle at 50% 50%, #07152c 0%, #030914 100%);
+  --card-bg: rgba(10, 25, 50, 0.28);
+  --card-border: rgba(0, 212, 255, 0.12);
+  --tx: #e2f4ff;
+  --tx2: rgba(226,244,255,0.5);
+  --fd: 'Orbitron', sans-serif;
+  --fb: 'Inter', sans-serif;
+  --fm: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--fb);
+  background: var(--bg);
+  background-image: var(--bg-gradient);
+  color: var(--tx);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+#bgc {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.shell {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--card-border);
+  padding-bottom: 1rem;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.logo-orb {
+  width: 38px;
+  height: 38px;
+  background: radial-gradient(circle, rgba(0,212,255,0.2) 0%, transparent 70%);
+  border: 1px dashed var(--cb);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  animation: logoPulse 4s infinite ease-in-out;
+}
+
+@keyframes logoPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(0,212,255,0.1); }
+  50% { transform: scale(1.08); box-shadow: 0 0 20px rgba(0,212,255,0.3); }
+}
+
+.logo-name {
+  font-family: var(--fd);
+  font-size: 1.2rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  color: #fff;
+  text-shadow: 0 0 10px rgba(255,255,255,0.1);
+}
+
+.logo-name em {
+  font-style: normal;
+  color: var(--cb);
+}
+
+.logo-sub {
+  font-family: var(--fd);
+  font-size: 0.55rem;
+  color: var(--tx2);
+  letter-spacing: .15em;
+  margin-top: 0.15rem;
+}
+
+.back-link {
+  font-family: var(--fm);
+  font-size: 0.65rem;
+  color: var(--cb);
+  text-decoration: none;
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  background: rgba(0, 212, 255, 0.05);
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  transition: all 0.25s;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.back-link:hover {
+  background: rgba(0, 212, 255, 0.15);
+  border-color: var(--cb);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+}
+
+/* MAIN LAYOUT GRID */
+main {
+  display: grid;
+  grid-template-columns: 280px 1fr 310px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 1.15rem;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  transition: border-color 0.3s;
+}
+
+.card:hover {
+  border-color: rgba(0, 212, 255, 0.25);
+}
+
+.ch {
+  font-family: var(--fd);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: #fff;
+  border-bottom: 1px solid rgba(226, 244, 255, 0.08);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* LEFT COLUMN CONTROLS */
+.phys-alert {
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  font-family: var(--fb);
+  font-size: 0.62rem;
+  line-height: 1.4;
+  margin-bottom: 1rem;
+  border-width: 1px;
+  border-style: solid;
+  transition: all 0.3s;
+}
+
+.phys-alert.ok {
+  background: rgba(0, 255, 204, 0.04);
+  border-color: rgba(0, 255, 204, 0.2);
+  color: var(--cc);
+}
+
+.phys-alert.warn {
+  background: rgba(245, 158, 11, 0.04);
+  border-color: rgba(245, 158, 11, 0.2);
+  color: var(--ca);
+}
+
+.phys-alert.err {
+  background: rgba(255, 68, 102, 0.04);
+  border-color: rgba(255, 68, 102, 0.2);
+  color: var(--cr);
+}
+
+.phys-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.95rem;
+}
+
+.phys-slider-lbl {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fm);
+  font-size: 0.62rem;
+  color: var(--tx2);
+}
+
+.phys-slider-lbl span {
+  font-weight: 700;
+  color: var(--cb);
+}
+
+input[type=range] {
+  width: 100%;
+  accent-color: var(--cb);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.08);
+  height: 5px;
+  border-radius: 3px;
+  outline: none;
+}
+
+.toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  margin-bottom: 0.4rem;
+}
+
+.toggle-lbl {
+  font-family: var(--fm);
+  font-size: 0.62rem;
+  color: var(--tx2);
+}
+
+.tog-pill {
+  width: 32px;
+  height: 16px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  position: relative;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.tog-pill::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  transition: all 0.25s;
+}
+
+.tog-pill.on {
+  background: rgba(0, 212, 255, 0.18);
+  border-color: var(--cb);
+}
+
+.tog-pill.on::after {
+  left: 18px;
+  background: var(--cb);
+  box-shadow: 0 0 6px var(--cb);
+}
+
+.phys-note {
+  font-size: 0.55rem;
+  color: var(--tx2);
+  line-height: 1.45;
+  margin-top: 0.9rem;
+  padding: 0.6rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+  border-left: 2px solid var(--tx2);
+}
+
+/* CENTER SIMULATOR COLUMN */
+.cv-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.cv-wrap {
+  background: rgba(2, 6, 15, 0.5);
+  border: 1px solid rgba(0, 212, 255, 0.15);
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: inset 0 0 25px rgba(0, 212, 255, 0.05);
+}
+
+.cv-wrap canvas {
+  width: 100%;
+  height: 420px;
+  display: block;
+}
+
+.cv-lbl {
+  position: absolute;
+  top: 1rem;
+  left: 1.3rem;
+  font-family: var(--fd);
+  font-size: 0.65rem;
+  letter-spacing: .18em;
+  color: rgba(0, 212, 255, 0.65);
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.2);
+  font-weight: 700;
+}
+
+.cv-status {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--fm);
+  font-size: 0.65rem;
+  color: rgba(0, 212, 255, 0.55);
+  white-space: nowrap;
+  background: rgba(3, 9, 20, 0.78);
+  padding: 0.35rem 1.1rem;
+  border-radius: 100px;
+  border: 1px solid rgba(0, 212, 255, 0.12);
+}
+
+/* RIGHT COLUMN PANELS */
+.lp, .rp {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* CASCADING POWER CELL FLOW */
+.pwr-chain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.pwr-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255,255,255,0.04);
+  font-family: var(--fm);
+  font-size: 0.58rem;
+  transition: all 0.3s;
+}
+
+.pwr-cell.ok-cell {
+  border-color: rgba(0, 255, 204, 0.15);
+  background: rgba(0, 255, 204, 0.02);
+}
+
+.pwr-cell.warn-cell {
+  border-color: rgba(245, 158, 11, 0.15);
+  background: rgba(245, 158, 11, 0.02);
+}
+
+.pwr-cell.err-cell {
+  border-color: rgba(255, 68, 102, 0.15);
+  background: rgba(255, 68, 102, 0.02);
+}
+
+.pwr-cell.edfa-cell {
+  border-color: rgba(0, 212, 255, 0.25);
+  background: rgba(0, 212, 255, 0.04);
+  font-weight: 700;
+}
+
+.pwr-clbl {
+  color: var(--tx);
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.pwr-cbar {
+  width: 48px;
+  height: 5px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.pwr-cfill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.3s ease;
+}
+
+.pwr-cval {
+  font-weight: 700;
+  width: 54px;
+  text-align: right;
+}
+
+/* LATENCY WATERFALL */
+.lat-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.lat-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: opacity 0.3s;
+}
+
+.lat-name {
+  font-family: var(--fd);
+  font-size: 0.55rem;
+  color: var(--tx2);
+  width: 62px;
+  letter-spacing: 0.02em;
+}
+
+.lat-bar-track {
+  flex: 1;
+  height: 6px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.lat-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 3px;
+  transition: width 0.4s ease-out;
+}
+
+.lat-val {
+  font-family: var(--fm);
+  font-size: 0.58rem;
+  width: 56px;
+  text-align: right;
+  font-weight: 500;
+}
+
+/* STATS */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.stat-b {
+  text-align: center;
+  padding: 0.6rem;
+  background: rgba(0, 212, 255, 0.03);
+  border: 1px solid rgba(0, 212, 255, 0.08);
+  border-radius: 10px;
+  transition: all 0.3s;
+}
+
+.stat-v {
+  font-family: var(--fd);
+  font-size: 0.95rem;
+  color: var(--cc);
+  font-weight: 700;
+}
+
+.stat-l {
+  font-family: var(--fm);
+  font-size: 0.54rem;
+  color: var(--tx2);
+  margin-top: 0.2rem;
+  letter-spacing: 0.02em;
+}
+
+/* OSA SPECTROSCOPE */
+.osc-card {
+  padding: 1.15rem;
+}
+
+.osc-wrap {
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 0.5rem;
+}
+
+.osc-wrap canvas {
+  width: 100%;
+  height: 140px;
+  display: block;
+}
+
+/* DESCRIPTION BOX */
+.info-box {
+  padding: 0.9rem;
+  background: rgba(0, 212, 255, 0.03);
+  border-left: 3px solid var(--cb);
+  border-radius: 0 10px 10px 0;
+  margin-top: 0.5rem;
+}
+
+.ib-t {
+  font-family: var(--fd);
+  font-size: 0.65rem;
+  color: var(--cb);
+  letter-spacing: .12em;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+
+.ib-b {
+  font-family: var(--fb);
+  font-size: 0.68rem;
+  color: var(--tx2);
+  line-height: 1.5;
+}
+
+footer {
+  padding: 1.2rem 2.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fm);
+  font-size: 0.62rem;
+  color: var(--tx2);
+  background: rgba(3, 9, 20, 0.6);
+}
+
+@media(max-width: 1100px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+}
+/* MODE TABS */
+.tabs{
+  display:flex;gap:.3rem;padding:.75rem 2rem;
+  background:rgba(0,0,0,0.3);border-bottom:1px solid rgba(255,255,255,0.06);
+  overflow-x:auto;
+}
+.tab{
+  padding:.5rem 1.1rem;border-radius:8px;cursor:pointer;
+  font-family:var(--fd);font-size:.62rem;letter-spacing:.12em;
+  border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);
+  color:var(--tx2);white-space:nowrap;transition:all .2s;
+  text-decoration: none;
+}
+.tab:hover{border-color:rgba(0,212,255,0.3);color:var(--cb);background:rgba(0,212,255,0.07);}
+.tab.active{border-color:var(--cc);color:var(--cc);background:rgba(0,255,204,0.1);box-shadow:0 0 12px rgba(0,255,204,0.15);}
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+<div class="shell">
+
+<header>
+  <div class="logo">
+    <div class="logo-orb">🔬</div>
+    <div>
+      <div class="logo-name">Opti<em>LUN</em></div>
+      <div class="logo-sub">REALIDAD FÍSICA Y PÉRDIDAS COHERENTES</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <a href="index.html" class="back-link">
+      <span>← Volver al Panel Principal</span>
+    </a>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <a href="index.html" class="tab" style="text-decoration: none;">◆ COMPUERTA SIMPLE</a>
+  <a href="semisumador.html" class="tab" style="text-decoration: none;">◆◆ SEMISUMADOR (Half Adder)</a>
+  <a href="sumador_completo.html" class="tab" style="text-decoration: none;">◆◆◆ SUMADOR COMPLETO (Full Adder)</a>
+  <a href="alu_4bit.html" class="tab" style="text-decoration: none;">⚡ ALU 4-BIT</a>
+  <a href="realidad_fisica.html" class="tab active" style="border-color:rgba(255,68,102,0.3);color:#ff8899; text-decoration: none;">🔬 REALIDAD FÍSICA</a>
+</div>
+
+<main>
+
+  <!-- LEFT COLUMN -->
+  <div class="lp">
+    
+    <div class="card">
+      <div class="ch">⚙️ SISTEMA FÍSICO</div>
+      <div class="phys-alert ok" id="physAlertBox">✓ Cadena de señal saludable</div>
+      
+      <!-- Input power -->
+      <div class="phys-slider-row">
+        <div class="phys-slider-lbl">Potencia Láser <span id="lblPwr">10.0 mW</span></div>
+        <input type="range" id="sliderPwr" min="1" max="50" value="10" step="0.5"/>
+      </div>
+
+      <!-- Crystal loss -->
+      <div class="phys-slider-row">
+        <div class="phys-slider-lbl">Pérdida por Cristal <span id="lblLoss">60%</span></div>
+        <input type="range" id="sliderLoss" min="20" max="85" value="60" step="5"/>
+      </div>
+
+      <!-- Operating Temperature -->
+      <div class="phys-slider-row">
+        <div class="phys-slider-lbl">Temperatura <span id="lblTemp">25.0 °C</span></div>
+        <input type="range" id="sliderTemp" min="20" max="35" value="25" step="0.1"/>
+      </div>
+
+      <!-- Detector threshold -->
+      <div class="phys-slider-row">
+        <div class="phys-slider-lbl">Umbral Detector <span id="lblThresh">2.0 mW</span></div>
+        <input type="range" id="sliderThresh" min="0.5" max="10" value="2.0" step="0.5"/>
+      </div>
+
+      <!-- Toggles -->
+      <div class="toggle-row">
+        <span class="toggle-lbl">🔗 Procesamiento Óptico Nativo</span>
+        <div class="tog-pill" id="togDirect"></div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-lbl">⚡ Amplificadores EDFA</span>
+        <div class="tog-pill on" id="togEDFA"></div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-lbl">◆ Divisor Fanout (−3dB)</span>
+        <div class="tog-pill on" id="togFanout"></div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-lbl">🌡️ Ruido de Fase / Térmico</span>
+        <div class="tog-pill" id="togNoise"></div>
+      </div>
+
+      <div class="phys-note">
+        En modo óptico nativo (procesamiento directo en fibra), se eliminan por completo las etapas de conversión eléctrica-óptica (E/O) y el bus PCIe, operando a la latencia fundamental de los fotones.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CENTER SIMULATOR COLUMN -->
+  <div class="cv-column">
+    
+    <div class="cv-wrap">
+      <div class="cv-lbl">⛓️ ENLACE FOTÓNICO COMPLETO (5 ETAPAS LÓGICAS)</div>
+      <canvas id="mc"></canvas>
+      <div class="cv-status" id="cvSt">Señal propagándose por el enlace.</div>
+    </div>
+
+    <!-- Educational panel -->
+    <div class="card">
+      <div class="ch">📚 COMUNICACIÓN Y PÉRDIDAS COHERENTES</div>
+      <div class="info-box">
+        <div class="ib-t">LIMITACIONES EN EL MUNDO REAL</div>
+        <div class="ib-b">
+          A diferencia de los circuitos simulados ideales, en la realidad física cada guiado de haz sufre pérdidas por dispersión y absorción. Las compuertas lógicas basadas en interferómetros son altamente sensibles al <strong>ruido de fase</strong> inducido por cambios térmicos mínimos.
+          <br/><br/>
+          Los amplificadores ópticos de fibra dopada con Erbio (<strong>EDFA</strong>) permiten bombear energía de retorno sin requerir transceptores intermedios, contrarrestando la degradación de la señal lógica.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="rp">
+
+    <!-- Power cascade chain -->
+    <div class="card">
+      <div class="ch">💎 CASCADA DE POTENCIA</div>
+      <div class="pwr-chain" id="pwrChain">
+        <!-- populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Latency statistics -->
+    <div class="card">
+      <div class="ch">⏱️ LATENCIA REAL DEL SISTEMA</div>
+      <div class="lat-bar-wrap" id="latBars">
+        <!-- populated dynamically -->
+      </div>
+      <div style="margin-top: 0.8rem; display: flex; justify-content: space-between; font-family: var(--fm); font-size: 0.58rem; color: var(--tx2);">
+        <span id="latTotal">Total: —</span>
+        <span id="latCpu" style="color: var(--cr);">CPU i9: ~0.20 ns</span>
+      </div>
+      <div style="margin-top: 0.45rem; font-family: var(--fd); font-size: 0.62rem; color: var(--ca); text-align: center; line-height: 1.4;" id="sysRatio">
+        —
+      </div>
+    </div>
+
+    <!-- Energy and efficiency -->
+    <div class="card">
+      <div class="ch">⚡ EFICIENCIA Y RENDIMIENTO</div>
+      <div class="stat-grid">
+        <div class="stat-b">
+          <div class="stat-v" style="color: var(--cr);">400W</div>
+          <div class="stat-l">GPU A100</div>
+        </div>
+        <div class="stat-b">
+          <div class="stat-v" id="stOpu">0.0W</div>
+          <div class="stat-l">OPU CHIP</div>
+        </div>
+        <div class="stat-b">
+          <div class="stat-v" id="stSaving" style="color: var(--cc);">0%</div>
+          <div class="stat-l">AHORRO ENERGÍA</div>
+        </div>
+        <div class="stat-b">
+          <div class="stat-v" id="stOSNR" style="color: var(--cv);">0.0 dB</div>
+          <div class="stat-l">OSNR FINAL</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OSA Canvas -->
+    <div class="card osc-card">
+      <div class="ch">📈 ANALIZADOR DE ESPECTRO ÓPTICO (OSA)</div>
+      <div class="osc-wrap">
+        <canvas id="oc"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer>
+  <div>© 2026 UNIDA LUN ÓPTICA — Laboratorio de Cómputo Coherente</div>
+  <div>Tecnología de Silicio Fotónico Integrado</div>
+</footer>
+
+</div>
+
+<script>
+// ── Canvas background particles ─────────────────────────────────
+(function(){
+  const c=document.getElementById('bgc'), cx=c.getContext('2d');
+  const stars=[];
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  
+  for(let i=0;i<65;i++) stars.push({
+    x:Math.random()*window.innerWidth, y:Math.random()*window.innerHeight,
+    r:Math.random()*1.3, a:Math.random()*.5+.1, v:Math.random()*.0022+(Math.random()<.5?1:-1)*.0007
+  });
+  
+  (function loop(){
+    cx.fillStyle='#020711'; cx.fillRect(0,0,c.width,c.height);
+    for(const s of stars){
+      s.a+=s.v; if(s.a>0.6||s.a<0.05) s.v*=-1;
+      cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      cx.fillStyle=`rgba(0,212,255,${s.a.toFixed(2)})`; cx.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+// ── Application State ──────────────────────────────────────────
+const PHY = {
+  inputPower: 10.0, // mW
+  lossPerc: 60,     // %
+  temp: 25.0,       // °C
+  threshold: 2.0,   // mW
+  directOptical: false,
+  edfa: true,
+  fanout: true,
+  noise: false,
+  stages: []        // calculated physics array
+};
+
+const GATE_LOSS_DB = { AND: 5.0, XOR: 4.0, OR: 3.0 };
+const PROP_LOSS_DB = 1.5; // per segment loss in dB
+
+const MC = document.getElementById('mc'), ctx = MC.getContext('2d');
+function resizeMC() {
+  const r = MC.parentElement.getBoundingClientRect();
+  MC.width = Math.floor(r.width);
+  MC.height = 420;
+}
+resizeMC();
+window.addEventListener('resize', resizeMC);
+
+// ── Interactive control handlers ──────────────────────────────
+function setupControls() {
+  const updateSlider = (id, key, labelId, suffix, decimals = 1) => {
+    const slider = document.getElementById(id);
+    const label = document.getElementById(labelId);
+    slider.addEventListener('input', () => {
+      PHY[key] = parseFloat(slider.value);
+      label.textContent = PHY[key].toFixed(decimals) + ' ' + suffix;
+      computePhysics();
+    });
+    // set initial
+    label.textContent = PHY[key].toFixed(decimals) + ' ' + suffix;
+  };
+
+  updateSlider('sliderPwr', 'inputPower', 'lblPwr', 'mW', 1);
+  updateSlider('sliderLoss', 'lossPerc', 'lblLoss', '%', 0);
+  updateSlider('sliderTemp', 'temp', 'lblTemp', '°C', 1);
+  updateSlider('sliderThresh', 'threshold', 'lblThresh', 'mW', 1);
+
+  const setupToggle = (id, key) => {
+    const el = document.getElementById(id);
+    el.addEventListener('click', () => {
+      el.classList.toggle('on');
+      PHY[key] = el.classList.contains('on');
+      computePhysics();
+    });
+  };
+
+  setupToggle('togDirect', 'directOptical');
+  setupToggle('togEDFA', 'edfa');
+  setupToggle('togFanout', 'fanout');
+  setupToggle('togNoise', 'noise');
+}
+setupControls();
+
+// ── Physics Calculations ───────────────────────────────────────
+function computePhysics() {
+  const n = 5;
+  const gates = ['AND', 'XOR', 'AND', 'XOR', 'OR'];
+  PHY.stages = [];
+
+  let pwr = PHY.inputPower;
+  let pwr_dbm = 10 * Math.log10(pwr);
+
+  if (PHY.fanout) pwr_dbm -= 3.0; // -3dB splitter loss
+  pwr = Math.pow(10, pwr_dbm / 10);
+  PHY.stages.push({ type: 'in', pwr, label: 'IN' });
+
+  const lossScale = PHY.lossPerc / 60.0;
+
+  for (let i = 0; i < n; i++) {
+    const key = gates[i];
+    const loss_db = GATE_LOSS_DB[key] || 4.0;
+    let thermal_loss_db = 0;
+
+    if (PHY.noise) {
+      thermal_loss_db = Math.abs(PHY.temp - 25.0) * 0.16 + Math.random() * 0.25;
+    }
+
+    pwr_dbm -= ((loss_db + PROP_LOSS_DB) * lossScale + thermal_loss_db);
+    pwr = Math.pow(10, pwr_dbm / 10);
+    const below = pwr < PHY.threshold;
+    PHY.stages.push({ type: 'crystal', pwr, below, label: key });
+
+    // Inject EDFA dynamically if active, signal is low, and not the final stage
+    if (PHY.edfa && below && i < n - 1) {
+      // Amplifies by +16dB up to saturation power of inputPower * 1.15
+      const gain_db = 16.0;
+      pwr_dbm = Math.min(10 * Math.log10(PHY.inputPower * 1.15), pwr_dbm + gain_db);
+      pwr = Math.pow(10, pwr_dbm / 10);
+      PHY.stages.push({ type: 'edfa', pwr, label: 'EDFA' });
+    }
+  }
+
+  // final output
+  PHY.stages.push({ type: 'out', pwr, label: 'OUT' });
+
+  updatePanels();
+}
+
+// ── Update right sidebar metrics and alert logs ───────────────
+function updatePanels() {
+  // 1. Power Cascades
+  const pChain = document.getElementById('pwrChain');
+  const filtered = PHY.stages.filter(s => s.type === 'crystal' || s.type === 'edfa');
+  pChain.innerHTML = filtered.map(s => {
+    if (s.type === 'edfa') {
+      return `<div class="pwr-cell edfa-cell">
+        <div class="pwr-clbl">⚡ EDFA (Pump)</div>
+        <div class="pwr-cbar"><div class="pwr-cfill" style="width:100%; background:var(--cb);"></div></div>
+        <div class="pwr-cval" style="color:var(--cb)">+16.0 dB</div>
+      </div>`;
+    }
+    const fill = Math.max(0, Math.min(s.pwr / PHY.inputPower, 1));
+    const col = s.below ? 'var(--cr)' : (fill > 0.5 ? 'var(--cc)' : 'var(--ca)');
+    const cls = s.below ? 'err-cell' : (fill > 0.5 ? 'ok-cell' : 'warn-cell');
+    return `<div class="pwr-cell ${cls}">
+      <div class="pwr-clbl">◆ COMPUERTAS ${s.label}</div>
+      <div class="pwr-cbar"><div class="pwr-cfill" style="width:${(fill*100).toFixed(0)}%; background:${col};"></div></div>
+      <div class="pwr-cval" style="color:${col}">${s.pwr.toFixed(1)} mW</div>
+    </div>`;
+  }).join('');
+
+  // 2. Latencies
+  const isDirect = PHY.directOptical;
+  const latencies = [
+    { n: 'PCIe Bus',   t: isDirect ? 0 : 5.2,  max: 5.5, col: 'var(--cv)' },
+    { n: 'Conversión E→O', t: isDirect ? 0 : 0.12, max: 0.3, col: 'var(--cb)' },
+    { n: 'Cristales Log', t: 0.001,                max: 0.01, col: 'var(--cc)' },
+    { n: 'Conversión O→E', t: isDirect ? 0 : 0.06, max: 0.15, col: 'var(--cb)' },
+    { n: 'Conversión ADC', t: isDirect ? 0 : 0.45, max: 1.0, col: 'var(--ca)' },
+    { n: 'PCIe Retorno',  t: isDirect ? 0 : 5.2,  max: 5.5, col: 'var(--cv)' }
+  ];
+  const total = latencies.reduce((s, x) => s + x.t, 0);
+  const latBars = document.getElementById('latBars');
+  latBars.innerHTML = latencies.map(s => {
+    const pct = s.t > 0 ? (s.t / 5.5 * 100).toFixed(1) : 0;
+    const valStr = s.t === 0 ? 'Bypassed' : (s.t < 1 ? (s.t * 1000).toFixed(0) + ' ps' : s.t.toFixed(2) + ' ns');
+    const opacity = s.t === 0 ? 'style="opacity: 0.3;"' : '';
+    return `<div class="lat-row" ${opacity}>
+      <div class="lat-name">${s.n}</div>
+      <div class="lat-bar-track"><div class="lat-bar-fill" style="width:${pct}%; background:${s.col};"></div></div>
+      <div class="lat-val" style="color:${s.t === 0 ? 'rgba(255,255,255,0.2)' : s.col}">${valStr}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('latTotal').textContent = 'Total: ' + (total < 0.1 ? (total * 1000).toFixed(0) + ' ps' : total.toFixed(2) + ' ns');
+
+  const ratioEl = document.getElementById('sysRatio');
+  if (isDirect) {
+    ratioEl.textContent = `SISTEMA: ${(0.2 / total).toFixed(0)}× MÁS RÁPIDO QUE CPU (Luz nativa en fibra, cero conversión electrónica)`;
+    ratioEl.style.color = 'var(--cc)';
+  } else {
+    ratioEl.textContent = `SISTEMA: ${(total / 0.2).toFixed(0)}× MÁS LENTO QUE CPU (Cuello de botella de PCIe y transceptores E/O)`;
+    ratioEl.style.color = 'var(--ca)';
+  }
+
+  // 3. Efficiency & SNR
+  const activeEdfas = PHY.stages.filter(s => s.type === 'edfa').length;
+  const edfaPower = activeEdfas * 2.8; // W
+  let opuPower = 0;
+  if (isDirect) {
+    opuPower = 2.0 + edfaPower;
+  } else {
+    const chans = 64 * (PHY.inputPower / 50.0);
+    opuPower = 2.0 + (chans / 64 * 26) + edfaPower;
+  }
+
+  document.getElementById('stOpu').textContent = opuPower.toFixed(1) + 'W';
+  document.getElementById('stOpu').style.color = opuPower < 12 ? 'var(--cc)' : (opuPower < 28 ? 'var(--ca)' : 'var(--cr)');
+
+  const saving = (((400.0 - opuPower) / 400.0) * 100).toFixed(0);
+  document.getElementById('stSaving').textContent = saving + '%';
+
+  const lastCrystal = PHY.stages.filter(s => s.type === 'crystal').pop();
+  const snr = lastCrystal ? (10 * Math.log10(lastCrystal.pwr / PHY.threshold)) : 0;
+  document.getElementById('stOSNR').textContent = (snr > 0 ? snr.toFixed(1) : '0.0') + ' dB';
+
+  // 4. Alerts status
+  const alertBox = document.getElementById('physAlertBox');
+  const isBroken = PHY.stages.some(s => s.type === 'crystal' && s.below);
+  if (isBroken && !PHY.edfa) {
+    alertBox.className = 'phys-alert err';
+    alertBox.innerHTML = '⚠ Señal Bajo Umbral — La cadena fotónica se rompe por atenuación excesiva. Activa los EDFAs.';
+  } else if (isBroken && PHY.edfa) {
+    alertBox.className = 'phys-alert err';
+    alertBox.innerHTML = '⚠ Pérdidas Críticas — La atenuación supera la capacidad máxima de ganancia de los EDFAs.';
+  } else if (PHY.temp > 28.5) {
+    alertBox.className = 'phys-alert warn';
+    alertBox.innerHTML = `⚠ Temperatura (${PHY.temp.toFixed(1)}°C) — Elevado drift de fase. Modulando Peltier para estabilizar refractividad.`;
+  } else if (isDirect) {
+    alertBox.className = 'phys-alert ok';
+    alertBox.innerHTML = '✓ Cómputo Óptico Nativo — Luz continua en guías de onda de silicio. Conversión bypassada.';
+  } else {
+    alertBox.className = 'phys-alert ok';
+    alertBox.innerHTML = '✓ Cadena Estable — Todas las compuertas operan por encima del umbral lógico.';
+  }
+}
+
+// ── Draw Main Physics Canvas ──────────────────────────────────
+let phaseOffset = 0;
+function drawMainScene() {
+  ctx.clearRect(0, 0, MC.width, MC.height);
+  drawGrid();
+
+  const W = MC.width, H = MC.height, CY = H / 2;
+  const n = 5;
+  const sp = (W - 120) / (n + 1);
+
+  // Position nodes for crystals and EDFAs dynamically
+  const nodes = [];
+  let edfaCount = 0;
+  const gates = ['AND', 'XOR', 'AND', 'XOR', 'OR'];
+
+  let stageIdx = 0;
+  PHY.stages.forEach((st) => {
+    if (st.type === 'in' || st.type === 'out') return;
+    if (st.type === 'edfa') {
+      const prevX = nodes[nodes.length - 1].x;
+      const nextX = 60 + sp * (nodes.length - edfaCount + 1);
+      nodes.push({ type: 'edfa', x: (prevX + nextX) / 2, y: CY, pwr: st.pwr });
+      edfaCount++;
+    } else {
+      nodes.push({ type: 'crystal', key: st.label, x: 60 + sp * (nodes.length - edfaCount + 1), y: CY, sz: 45, pwr: st.pwr, below: st.below });
+    }
+  });
+
+  // 1. Draw connecting waveguides
+  ctx.save();
+  ctx.lineWidth = 2.0;
+
+  // Let's create phase jitter if thermal noise is on
+  let jitterY = 0;
+  if (PHY.noise && Math.abs(PHY.temp - 25) > 1) {
+    jitterY = Math.sin(Date.now() * 0.05) * (Math.abs(PHY.temp - 25) * 0.5);
+  }
+
+  // Draw waveguides linking adjacent nodes
+  for (let i = 0; i < nodes.length - 1; i++) {
+    const curr = nodes[i];
+    const next = nodes[i + 1];
+    const col = curr.pwr < PHY.threshold ? 'rgba(255, 68, 102, 0.22)' : 'rgba(0, 212, 255, 0.4)';
+    
+    ctx.strokeStyle = col;
+    if (PHY.noise && Math.abs(PHY.temp - 25) > 1) {
+      // Draw wavy line for thermal perturbation
+      ctx.beginPath();
+      ctx.moveTo(curr.x + (curr.sz ? curr.sz * 0.8 : 16), CY);
+      const startX = curr.x + (curr.sz ? curr.sz * 0.8 : 16);
+      const endX = next.x - (next.sz ? next.sz * 0.8 : 16);
+      for (let x = startX; x <= endX; x += 10) {
+        const ty = CY + Math.sin((x * 0.15) + Date.now() * 0.012) * jitterY;
+        ctx.lineTo(x, ty);
+      }
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(curr.x + (curr.sz ? curr.sz * 0.8 : 16), CY);
+      ctx.lineTo(next.x - (next.sz ? next.sz * 0.8 : 16), CY);
+      ctx.stroke();
+    }
+  }
+
+  // Wires to input/output
+  if (nodes.length > 0) {
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    
+    // Input guide
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.45)';
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.moveTo(18, CY); ctx.lineTo(first.x - (first.sz ? first.sz * 0.8 : 16), CY); ctx.stroke();
+    
+    // Output guide
+    const outCol = last.pwr < PHY.threshold ? 'rgba(255, 68, 102, 0.45)' : 'rgba(0, 255, 204, 0.45)';
+    ctx.strokeStyle = outCol;
+    ctx.beginPath(); ctx.moveTo(last.x + (last.sz ? last.sz * 0.8 : 16), CY); ctx.lineTo(W - 18, CY); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+
+  // 2. Draw nodes
+  nodes.forEach(nd => {
+    if (nd.type === 'edfa') {
+      // Draw Erbium Booster
+      ctx.save();
+      const ew = 30, eh = 42;
+      ctx.fillStyle = 'rgba(0, 212, 255, 0.08)';
+      ctx.strokeStyle = 'var(--cb)';
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = 'var(--cb)';
+      ctx.shadowBlur = 10;
+      
+      ctx.beginPath();
+      ctx.roundRect(nd.x - ew / 2, nd.y - eh / 2, ew, eh, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Glowing active EDFA indicator
+      ctx.fillStyle = 'var(--cb)';
+      ctx.font = 'bold 7px "Orbitron", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('EDFA', nd.x, nd.y - 6);
+      
+      ctx.font = '6px "JetBrains Mono", sans-serif';
+      ctx.fillStyle = 'rgba(226, 244, 255, 0.7)';
+      ctx.fillText('+16dB', nd.x, nd.y + 6);
+      ctx.restore();
+    } else {
+      // Draw Crystal logic gate
+      const isX = nd.key === 'XOR';
+      const isO = nd.key === 'OR';
+      const col = nd.below ? 'var(--cr)' : (isX ? '#ff4466' : (isO ? '#f59e0b' : '#00ffcc'));
+      
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.strokeStyle = col + 'aa';
+      ctx.lineWidth = 1.2;
+      if (!nd.below) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 6;
+      }
+      
+      const Wx = nd.sz * 0.95, Hx = nd.sz * 0.8;
+      ctx.beginPath();
+      if (isX) {
+        ctx.moveTo(nd.x, nd.y - Hx); ctx.lineTo(nd.x + Wx * 0.8, nd.y); ctx.lineTo(nd.x, nd.y + Hx); ctx.lineTo(nd.x - Wx * 0.8, nd.y);
+      } else if (isO) {
+        for (let i = 0; i < 6; i++) {
+          const a = Math.PI / 6 + i * Math.PI / 3;
+          ctx.lineTo(nd.x + Wx * Math.cos(a), nd.y + Hx * Math.sin(a));
+        }
+      } else {
+        ctx.moveTo(nd.x, nd.y - Hx); ctx.lineTo(nd.x + Wx, nd.y); ctx.lineTo(nd.x, nd.y + Hx); ctx.lineTo(nd.x - Wx, nd.y);
+      }
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Label
+      ctx.fillStyle = nd.below ? 'rgba(255,255,255,0.2)' : '#fff';
+      ctx.font = 'bold 9px "Orbitron", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(nd.key, nd.x, nd.y);
+
+      // Warning marker if below threshold
+      if (nd.below) {
+        ctx.fillStyle = 'var(--cr)';
+        ctx.font = 'bold 12px "Orbitron", sans-serif';
+        ctx.fillText('⚠', nd.x, nd.y - Hx - 8);
+      }
+      ctx.restore();
+
+      // Power bars below crystals
+      const barH = 34, barW = 10;
+      const fill = Math.max(0, Math.min(nd.pwr / PHY.inputPower, 1));
+      const colBar = nd.below ? 'var(--cr)' : (fill > 0.5 ? 'var(--cc)' : 'var(--ca)');
+      const bx = nd.x - barW / 2, by = nd.y + Hx + 15;
+      
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 2); ctx.fill();
+      
+      ctx.fillStyle = colBar + (nd.below ? 'bb' : '99');
+      ctx.beginPath(); ctx.roundRect(bx, by + barH * (1 - fill), barW, barH * fill, 2); ctx.fill();
+      
+      ctx.fillStyle = colBar;
+      ctx.font = 'bold 7px "JetBrains Mono", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(nd.pwr.toFixed(1) + 'mW', nd.x, by + barH + 9);
+      
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.font = '6px "JetBrains Mono", sans-serif';
+      const att = Math.max(0, -(10 * Math.log10(nd.pwr / PHY.inputPower)));
+      ctx.fillText(`-${att.toFixed(1)}dB`, nd.x, by + barH + 16);
+      ctx.restore();
+    }
+  });
+
+  // 3. Draw flowing light wavefronts
+  phaseOffset -= 0.15;
+  ctx.save();
+  for (let i = 0; i < nodes.length - 1; i++) {
+    const curr = nodes[i];
+    const next = nodes[i + 1];
+    if (curr.pwr < PHY.threshold) continue; // no wavefronts through dead stages
+
+    const startX = curr.x + (curr.sz ? curr.sz * 0.8 : 16);
+    const endX = next.x - (next.sz ? next.sz * 0.8 : 16);
+    const dist = endX - startX;
+    
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.45)';
+    ctx.lineWidth = 1.0;
+    
+    for (let d = 0; d < dist; d += 15) {
+      const x = startX + ((d - phaseOffset * 10) % dist);
+      ctx.beginPath();
+      ctx.arc(x, CY, 4, -Math.PI/2, Math.PI/2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Labels for Input/Output
+  ctx.save();
+  ctx.font = 'bold 8px "Orbitron", sans-serif';
+  ctx.fillStyle = 'rgba(0, 212, 255, 0.6)';
+  ctx.textAlign = 'left';
+  ctx.fillText('IN: ' + PHY.stages[0].pwr.toFixed(1) + ' mW', 18, CY - 12);
+  
+  const lastStg = PHY.stages[PHY.stages.length - 2];
+  ctx.textAlign = 'right';
+  ctx.fillStyle = lastStg.below ? 'var(--cr)' : 'var(--cc)';
+  ctx.fillText('OUT: ' + lastStg.pwr.toFixed(2) + ' mW', W - 18, CY - 12);
+  ctx.restore();
+
+  // Draw thermal warning
+  if (PHY.noise && Math.abs(PHY.temp - 25) > 1.2) {
+    ctx.save();
+    ctx.font = 'bold 8px "Orbitron", sans-serif';
+    ctx.fillStyle = 'rgba(255, 68, 102, 0.75)';
+    ctx.textAlign = 'center';
+    ctx.fillText(`⚠ DRIFT TÉRMICO ACTIVO: ΔT = ${Math.abs(PHY.temp - 25).toFixed(1)}°C (Peltier Descalibrado)`, W / 2, 45);
+    ctx.restore();
+  }
+}
+
+// ── Draw Background grid ───────────────────────────────────────
+function drawGrid(){
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.012)';
+  ctx.lineWidth = 0.5;
+  for(let x=0; x<MC.width; x+=30){
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,MC.height); ctx.stroke();
+  }
+  for(let y=0; y<MC.height; y+=30){
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(MC.width,y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ── Optical Spectrum Analyzer (OSA) Canvas ────────────────────
+const OC = document.getElementById('oc'), octx = OC.getContext('2d');
+let spectrumPhase = 0;
+
+function drawSpectrum() {
+  octx.fillStyle = '#050c18';
+  octx.fillRect(0, 0, OC.width, OC.height);
+
+  const midX = OC.width / 2;
+  const H = OC.height;
+
+  // grid lines
+  octx.strokeStyle = 'rgba(0, 212, 255, 0.03)';
+  octx.lineWidth = 1.0;
+  for (let x = 0; x < OC.width; x += 40) {
+    octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, H); octx.stroke();
+  }
+  for (let y = 0; y < H; y += 30) {
+    octx.beginPath(); octx.moveTo(0, y); octx.lineTo(OC.width, y); octx.stroke();
+  }
+
+  // Draw spectrum curve
+  octx.strokeStyle = 'var(--cb)';
+  octx.lineWidth = 2.0;
+  octx.shadowColor = 'var(--cb)';
+  octx.shadowBlur = 6;
+  octx.beginPath();
+
+  spectrumPhase += 0.08;
+  const lastCrystal = PHY.stages.filter(s => s.type === 'crystal').pop();
+  const signalPwr = lastCrystal ? lastCrystal.pwr : 0.0;
+  
+  // Noise floor depends on noise toggle and active EDFAs (ASE noise)
+  const activeEdfas = PHY.stages.filter(s => s.type === 'edfa').length;
+  let noiseFloor = 15.0 + activeEdfas * 12.0;
+  if (PHY.noise) noiseFloor += Math.abs(PHY.temp - 25.0) * 4.5 + Math.random() * 5.0;
+
+  for (let x = 0; x < OC.width; x++) {
+    // Distance to center peak (532 nm representation)
+    const dist = Math.abs(x - midX);
+    
+    // Gaussian peak
+    const peakHeight = Math.min(100, (signalPwr / 12.0) * 80);
+    const peak = peakHeight * Math.exp(-Math.pow(dist / 8.0, 2));
+
+    // ASE noise background
+    const noise = noiseFloor + Math.sin(x * 0.45 + spectrumPhase) * 2.5 + Math.random() * 2.0;
+    
+    const yVal = H - 15 - peak - noise;
+    
+    if (x === 0) octx.moveTo(x, yVal);
+    else octx.lineTo(x, yVal);
+  }
+  octx.stroke();
+  octx.shadowBlur = 0;
+
+  // Labels
+  octx.fillStyle = 'rgba(255,255,255,0.3)';
+  octx.font = '6px "JetBrains Mono", monospace';
+  octx.fillText('520nm', 10, H - 5);
+  octx.fillText('532nm (Láser)', midX - 22, H - 5);
+  octx.fillText('545nm', OC.width - 45, H - 5);
+
+  octx.fillText('Potencia: ' + signalPwr.toFixed(2) + ' mW', 10, 15);
+  octx.fillText('Noise Floor: -' + (90 - noiseFloor).toFixed(0) + ' dBm', 10, 25);
+}
+
+// ── Main Render and Logic Loop ────────────────────────────────
+function init() {
+  computePhysics();
+  
+  // Animation ticks
+  (function loop() {
+    drawMainScene();
+    
+    // Resize spectroscope canvas container
+    OC.width = OC.parentElement.clientWidth;
+    OC.height = 140;
+    drawSpectrum();
+    
+    requestAnimationFrame(loop);
+  })();
+}
+init();
+</script>
+</body>
+</html>

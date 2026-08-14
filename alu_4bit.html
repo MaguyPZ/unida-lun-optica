@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ALU 4-Bit Fotónica — Computación Coherente Multi-Etapa</title>
+<meta name="description" content="Simulación física interactiva de una Unidad Aritmética Lógica (ALU) fotónica de 4 bits con retardo de acarreador y análisis de fase."/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --cb: #00d4ff; /* Alfa Laser (Cyan) */
+  --cv: #a855f7; /* Beta Laser (Purple) */
+  --cc: #00ffcc; /* XOR SUMA (Green-Cyan) */
+  --ca: #f59e0b; /* AND/OR Cout (Amber) */
+  --cr: #ff4466; /* Destructive / Loss (Red-Pink) */
+  --bg: #030914;
+  --bg-gradient: radial-gradient(circle at 50% 50%, #07152c 0%, #030914 100%);
+  --card-bg: rgba(10, 25, 50, 0.28);
+  --card-border: rgba(0, 212, 255, 0.12);
+  --tx: #e2f4ff;
+  --tx2: rgba(226,244,255,0.5);
+  --fd: 'Orbitron', sans-serif;
+  --fb: 'Inter', sans-serif;
+  --fm: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--fb);
+  background: var(--bg);
+  background-image: var(--bg-gradient);
+  color: var(--tx);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+#bgc {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* HEADER */
+header {
+  padding: 1.2rem 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.15);
+  background: rgba(3, 9, 20, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.logo-orb {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--cb), var(--cv), var(--cc), var(--cb));
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  box-shadow: 0 0 22px rgba(0, 212, 255, 0.4);
+  animation: spin-h 10s linear infinite;
+}
+
+@keyframes spin-h {
+  to { filter: hue-rotate(360deg); }
+}
+
+.logo-name {
+  font-family: var(--fd);
+  font-size: 1.4rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+
+.logo-name em {
+  color: var(--cc);
+  font-style: normal;
+  text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+}
+
+.logo-sub {
+  font-family: var(--fm);
+  font-size: 0.6rem;
+  color: var(--tx2);
+  letter-spacing: .2em;
+  margin-top: 1px;
+}
+
+.back-link {
+  color: var(--tx2);
+  text-decoration: none;
+  font-family: var(--fd);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.25s;
+}
+
+.back-link:hover {
+  color: var(--cb);
+  border-color: rgba(0, 212, 255, 0.3);
+  background: rgba(0, 212, 255, 0.05);
+}
+
+/* MAIN */
+main {
+  display: grid;
+  grid-template-columns: 310px 1fr 310px;
+  gap: 1.5rem;
+  padding: 2rem 2.5rem;
+  flex: 1;
+  max-width: 1800px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* CARDS */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  padding: 1.4rem;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.card:hover {
+  border-color: rgba(0, 212, 255, 0.25);
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.05);
+}
+
+.ch {
+  font-family: var(--fd);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: .2em;
+  color: var(--cb);
+  margin-bottom: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ch::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, rgba(0, 212, 255, 0.3), transparent);
+}
+
+/* 4-BIT REGISTERS */
+.reg-title {
+  font-family: var(--fm);
+  font-size: 0.65rem;
+  color: var(--tx2);
+  margin-bottom: 0.35rem;
+  letter-spacing: 0.05em;
+  display: flex;
+  justify-content: space-between;
+}
+
+.reg-title span {
+  color: var(--cc);
+  font-weight: 700;
+}
+
+.reg-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.bit-btn {
+  padding: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--tx2);
+  font-family: var(--fd);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.bit-btn.on-a {
+  background: rgba(0, 212, 255, 0.12);
+  border-color: rgba(0, 212, 255, 0.45);
+  color: var(--cb);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.1);
+}
+
+.bit-btn.on-b {
+  background: rgba(168, 85, 247, 0.12);
+  border-color: rgba(168, 85, 247, 0.45);
+  color: var(--cv);
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.1);
+}
+
+/* DYNAMIC SLIDERS */
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.slider-lbl {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fm);
+  font-size: 0.62rem;
+  color: var(--tx2);
+}
+
+.slider-lbl span {
+  color: var(--cc);
+  font-weight: 700;
+}
+
+input[type=range] {
+  width: 100%;
+  accent-color: var(--cc);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.08);
+  height: 5px;
+  border-radius: 3px;
+  outline: none;
+}
+
+/* FIRE BUTTON */
+.fire {
+  width: 100%;
+  padding: 1rem;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--fd);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: .15em;
+  background: linear-gradient(135deg, var(--cb), var(--cv));
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+  box-shadow: 0 4px 20px rgba(0, 212, 255, 0.25);
+  margin-top: 0.5rem;
+}
+
+.fire::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--cc), var(--cb));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.fire:hover::before {
+  opacity: 1;
+}
+
+.fire:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(0, 212, 255, 0.45);
+}
+
+.fire span {
+  position: relative;
+  z-index: 1;
+}
+
+/* CENTER SIMULATOR COLUMN */
+.cv-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.cv-wrap {
+  background: rgba(2, 6, 15, 0.5);
+  border: 1px solid rgba(0, 212, 255, 0.15);
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: inset 0 0 25px rgba(0, 212, 255, 0.05);
+}
+
+.cv-wrap canvas {
+  width: 100%;
+  height: 500px;
+  display: block;
+}
+
+.cv-lbl {
+  position: absolute;
+  top: 1rem;
+  left: 1.3rem;
+  font-family: var(--fd);
+  font-size: 0.65rem;
+  letter-spacing: .18em;
+  color: rgba(0, 212, 255, 0.6);
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.2);
+}
+
+.cv-status {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--fm);
+  font-size: 0.65rem;
+  color: rgba(0, 212, 255, 0.45);
+  white-space: nowrap;
+  background: rgba(3, 9, 20, 0.7);
+  padding: 0.3rem 1rem;
+  border-radius: 100px;
+  border: 1px solid rgba(0, 212, 255, 0.1);
+}
+
+/* OSCILLOSCOPE CANVAS */
+.osc-card {
+  padding: 1.2rem;
+}
+
+.osc-wrap {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 0.5rem;
+}
+
+.osc-wrap canvas {
+  width: 100%;
+  height: 200px;
+  display: block;
+}
+
+/* BIT SELECTOR FOR INSPECTION */
+.bit-select-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.7rem;
+}
+
+.bit-select-lbl {
+  font-family: var(--fm);
+  font-size: 0.6rem;
+  color: var(--tx2);
+}
+
+.bit-select-grp {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.bit-sel-btn {
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--tx2);
+  font-family: var(--fd);
+  font-size: 0.58rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.bit-sel-btn.active {
+  background: rgba(0, 212, 255, 0.15);
+  border-color: var(--cb);
+  color: var(--cb);
+}
+
+/* POWER PROGRESS BARS PANEL */
+.pwr-panel-lbl {
+  font-family: var(--fd);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--cb);
+  margin-top: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.pwr-row {
+  margin-top: 0.3rem;
+}
+
+.pwr-lbl-box {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fm);
+  font-size: 0.52rem;
+  color: var(--tx2);
+  margin-bottom: 0.1rem;
+}
+
+.pwr-track {
+  width: 100%;
+  height: 7px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  position: relative;
+}
+
+.pwr-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.4s ease;
+}
+
+.pwr-fill.sum-fill {
+  background: linear-gradient(90deg, var(--ca), var(--cc));
+  box-shadow: 0 0 8px var(--cc);
+}
+
+.pwr-fill.carry-fill {
+  background: linear-gradient(90deg, #ff4466, var(--ca));
+  box-shadow: 0 0 8px var(--ca);
+}
+
+.pwr-threshold-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: #ff4466;
+  box-shadow: 0 0 4px #ff4466;
+  z-index: 2;
+}
+
+/* OUTPUT STATE BOXES */
+.out-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.out-box {
+  padding: 0.75rem;
+  border-radius: 12px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: all 0.4s;
+  position: relative;
+  overflow: hidden;
+}
+
+.out-box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 255, 204, 0.05), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.out-box.lit-sum::before {
+  background: radial-gradient(circle at 50% 50%, rgba(0, 255, 204, 0.08), transparent 70%);
+  opacity: 1;
+}
+.out-box.lit-carry::before {
+  background: radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.08), transparent 70%);
+  opacity: 1;
+}
+
+.out-box.lit-sum {
+  border-color: var(--cc);
+  background: rgba(0, 255, 204, 0.03);
+  box-shadow: 0 0 14px rgba(0, 255, 204, 0.12);
+}
+
+.out-box.lit-carry {
+  border-color: var(--ca);
+  background: rgba(245, 158, 11, 0.03);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.12);
+}
+
+.out-lbl {
+  font-family: var(--fm);
+  font-size: 0.55rem;
+  color: var(--tx2);
+  margin-bottom: 0.3rem;
+}
+
+.out-val {
+  font-family: var(--fd);
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.15);
+  transition: all 0.4s;
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+}
+
+.out-val.on-sum {
+  color: var(--cc);
+  text-shadow: 0 0 15px rgba(0, 255, 204, 0.65);
+}
+
+.out-val.on-carry {
+  color: var(--ca);
+  text-shadow: 0 0 15px rgba(245, 158, 11, 0.65);
+}
+
+.out-name {
+  font-family: var(--fd);
+  font-size: 0.52rem;
+  color: var(--tx2);
+  margin-top: 0.35rem;
+  letter-spacing: 0.1em;
+}
+
+/* ADDITION BLOCK DISPLAY */
+.add-block {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 0.9rem;
+  font-family: var(--fm);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  color: var(--tx2);
+}
+
+.add-block .val {
+  color: var(--tx);
+  font-weight: 700;
+}
+
+.add-block .val-a { color: var(--cb); }
+.add-block .val-b { color: var(--cv); }
+.add-block .val-c { color: var(--ca); }
+.add-block .val-s { color: var(--cc); }
+
+/* STATS */
+.stats-card {
+  padding: 1.2rem;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.stat-b {
+  text-align: center;
+  padding: 0.6rem;
+  background: rgba(0, 212, 255, 0.03);
+  border: 1px solid rgba(0, 212, 255, 0.08);
+  border-radius: 10px;
+}
+
+.stat-v {
+  font-family: var(--fd);
+  font-size: 0.95rem;
+  color: var(--cc);
+  font-weight: 700;
+}
+
+.stat-l {
+  font-family: var(--fm);
+  font-size: 0.58rem;
+  color: var(--tx2);
+  margin-top: 0.2rem;
+}
+
+/* PANEL WRAPPERS */
+.lp, .rp {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* DESCRIPTION BOX */
+.info-box {
+  padding: 0.9rem;
+  background: rgba(0, 212, 255, 0.03);
+  border-left: 3px solid var(--cb);
+  border-radius: 0 10px 10px 0;
+}
+
+.ib-t {
+  font-family: var(--fd);
+  font-size: 0.65rem;
+  color: var(--cb);
+  letter-spacing: .12em;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+
+.ib-b {
+  font-family: var(--fb);
+  font-size: 0.68rem;
+  color: var(--tx2);
+  line-height: 1.5;
+}
+
+footer {
+  padding: 1.2rem 2.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fm);
+  font-size: 0.62rem;
+  color: var(--tx2);
+  background: rgba(3, 9, 20, 0.6);
+}
+
+@media(max-width: 1100px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+}
+/* MODE TABS */
+.tabs{
+  display:flex;gap:.3rem;padding:.75rem 2rem;
+  background:rgba(0,0,0,0.3);border-bottom:1px solid rgba(255,255,255,0.06);
+  overflow-x:auto;
+}
+.tab{
+  padding:.5rem 1.1rem;border-radius:8px;cursor:pointer;
+  font-family:var(--fd);font-size:.62rem;letter-spacing:.12em;
+  border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);
+  color:var(--tx2);white-space:nowrap;transition:all .2s;
+  text-decoration: none;
+}
+.tab:hover{border-color:rgba(0,212,255,0.3);color:var(--cb);background:rgba(0,212,255,0.07);}
+.tab.active{border-color:var(--cc);color:var(--cc);background:rgba(0,255,204,0.1);box-shadow:0 0 12px rgba(0,255,204,0.15);}
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+<div class="shell">
+
+<header>
+  <div class="logo">
+    <div class="logo-orb">💡</div>
+    <div>
+      <div class="logo-name">Opti<em>LUN</em></div>
+      <div class="logo-sub">UNIDAD ARITMÉTICA LÓGICA (ALU) 4-BIT</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <a href="index.html" class="back-link">
+      <span>← Volver al Sistema Completo</span>
+    </a>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <a href="index.html" class="tab" style="text-decoration: none;">◆ COMPUERTA SIMPLE</a>
+  <a href="semisumador.html" class="tab" style="text-decoration: none;">◆◆ SEMISUMADOR (Half Adder)</a>
+  <a href="sumador_completo.html" class="tab" style="text-decoration: none;">◆◆◆ SUMADOR COMPLETO (Full Adder)</a>
+  <a href="alu_4bit.html" class="tab active" style="text-decoration: none;">⚡ ALU 4-BIT</a>
+  <a href="realidad_fisica.html" class="tab" style="border-color:rgba(255,68,102,0.3);color:#ff8899; text-decoration: none;">🔬 REALIDAD FÍSICA</a>
+</div>
+
+<main>
+
+  <!-- LEFT COLUMN -->
+  <div class="lp">
+    
+    <!-- Module Header -->
+    <div class="card">
+      <div class="ch">⚙️ MÓDULO</div>
+      <div style="font-family: var(--fd); font-size: 0.8rem; font-weight: 700; text-align: center; color: var(--cc);">
+        ◆◆◆◆ ALU FOTÓNICA 4-BIT
+      </div>
+      <div style="font-family: var(--fb); font-size: 0.65rem; color: var(--tx2); text-align: center; margin-top: 0.4rem; line-height: 1.4;">
+        Procesa la suma en paralelo de dos registros binarios de 4 bits mediante 20 cristales acoplados en cascada de acarreo.
+      </div>
+    </div>
+
+    <!-- Register A Input -->
+    <div class="card">
+      <div class="ch">🔦 REGISTRO A: <span id="decA" style="color: var(--cb);">0</span></div>
+      <div class="reg-title">Bits: <span>[A3, A2, A1, A0]</span></div>
+      <div class="reg-row" id="regA">
+        <button class="bit-btn" data-reg="A" data-bit="3">0</button>
+        <button class="bit-btn" data-reg="A" data-bit="2">0</button>
+        <button class="bit-btn" data-reg="A" data-bit="1">0</button>
+        <button class="bit-btn" data-reg="A" data-bit="0">0</button>
+      </div>
+      
+      <!-- Register B Input -->
+      <div class="ch" style="margin-top: 1rem; margin-bottom: 0.8rem;">🔦 REGISTRO B: <span id="decB" style="color: var(--cv);">0</span></div>
+      <div class="reg-title">Bits: <span>[B3, B2, B1, B0]</span></div>
+      <div class="reg-row" id="regB">
+        <button class="bit-btn" data-reg="B" data-bit="3">0</button>
+        <button class="bit-btn" data-reg="B" data-bit="2">0</button>
+        <button class="bit-btn" data-reg="B" data-bit="1">0</button>
+        <button class="bit-btn" data-reg="B" data-bit="0">0</button>
+      </div>
+
+      <!-- Carry Input Toggle -->
+      <div class="beam-row">
+        <div class="beam-lbl" style="color: var(--ca); font-size: 0.65rem;">Cin</div>
+        <div class="btog" data-beam="Cin" id="tCin">
+          <span>ACARREO ENTRADA</span>
+          <div class="dot"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Physical Phase and Wavelength controls -->
+    <div class="card">
+      <div class="ch">🎛️ CONTROLES FÍSICOS</div>
+      <div class="slider-row">
+        <div class="slider-lbl">Desfase Relativo <span id="valPhase">0</span>°</div>
+        <input type="range" id="sliderPhase" min="0" max="360" value="0" step="5"/>
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl">Longitud de Onda <span id="valWave">532</span> nm</div>
+        <input type="range" id="sliderWave" min="400" max="700" value="532" step="4"/>
+      </div>
+    </div>
+
+    <!-- Fire action -->
+    <button class="fire" id="fireBtn"><span>► DISPARAR ALU</span></button>
+
+  </div>
+
+  <!-- CENTER SIMULATOR COLUMN -->
+  <div class="cv-column">
+    
+    <div class="cv-wrap">
+      <div class="cv-lbl">🎛️ CHIP INTEGRADO ALU 4-BIT (20 CRISTALES)</div>
+      <canvas id="mc"></canvas>
+      <div class="cv-status" id="cvSt">Configura los registros y presiona DISPARAR ALU</div>
+    </div>
+
+    <!-- Informational box -->
+    <div class="card">
+      <div class="ch">📚 PROPAGACIÓN DEL ACARREO EN LA ALU</div>
+      <div class="info-box" id="infoBox">
+        <div class="ib-t" id="infoTitle">CARRY-RIPPLE ADDER OPTICO</div>
+        <div class="ib-b" id="infoText">
+          La ALU implementa un sumador de acarreo por propagación (**Ripple-Carry Adder**).
+          <br/><br/>
+          Cuando se dispara el cómputo, los bits se procesan secuencialmente. Si el Bit 0 genera un acarreo, este viaja a través de una guía de onda óptica hacia el Bit 1. Este fenómeno se repite en cascada hasta el Bit 3, produciendo finalmente el bit **Cout**.
+          <br/><br/>
+          Observa cómo el haz de luz del acarreo viaja y se "riza" a través de los cristales, modelando la latencia física de propagación de los fotones.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="rp">
+
+    <!-- Oscilloscopes -->
+    <div class="card osc-card">
+      <div class="ch">📊 ANÁLISIS POR BIT</div>
+      
+      <!-- Bit Selector -->
+      <div class="bit-select-row">
+        <div class="bit-select-lbl">INSPECCIONAR BIT:</div>
+        <div class="bit-select-grp" id="bitSelGrp">
+          <button class="bit-sel-btn active" data-bit="0">FA0</button>
+          <button class="bit-sel-btn" data-bit="1">FA1</button>
+          <button class="bit-sel-btn" data-bit="2">FA2</button>
+          <button class="bit-sel-btn" data-bit="3">FA3</button>
+        </div>
+      </div>
+
+      <!-- Power bars -->
+      <div class="pwr-panel-lbl">POTENCIA DE CRISTALES (FA SELECCIONADO)</div>
+      <div class="pwr-row">
+        <div class="pwr-lbl-box"><span>P_X1 (HA1 Suma)</span><span id="pwrValX1">0.0 mW</span></div>
+        <div class="pwr-track"><div class="pwr-fill sum-fill" id="pwrFillX1"></div><div class="pwr-threshold-line" style="left: 40%;"></div></div>
+      </div>
+      <div class="pwr-row">
+        <div class="pwr-lbl-box"><span>P_A1 (HA1 Acarreo)</span><span id="pwrValA1">0.0 mW</span></div>
+        <div class="pwr-track"><div class="pwr-fill carry-fill" id="pwrFillA1"></div><div class="pwr-threshold-line" style="left: 70%;"></div></div>
+      </div>
+      <div class="pwr-row">
+        <div class="pwr-lbl-box"><span>P_X2 (HA2 Suma)</span><span id="pwrValX2">0.0 mW</span></div>
+        <div class="pwr-track"><div class="pwr-fill sum-fill" id="pwrFillX2"></div><div class="pwr-threshold-line" style="left: 40%;"></div></div>
+      </div>
+      <div class="pwr-row">
+        <div class="pwr-lbl-box"><span>P_A2 (HA2 Acarreo)</span><span id="pwrValA2">0.0 mW</span></div>
+        <div class="pwr-track"><div class="pwr-fill carry-fill" id="pwrFillA2"></div><div class="pwr-threshold-line" style="left: 70%;"></div></div>
+      </div>
+      <div class="pwr-row">
+        <div class="pwr-lbl-box"><span>P_OR (Cout Bit)</span><span id="pwrValOR">0.0 mW</span></div>
+        <div class="pwr-track"><div class="pwr-fill carry-fill" id="pwrFillOR"></div><div class="pwr-threshold-line" style="left: 40%;"></div></div>
+      </div>
+
+      <div style="font-family: var(--fm); font-size: 0.48rem; color: var(--tx2); text-align: center; margin-top: 0.8rem; margin-bottom: 0.3rem;">Osciloscopio Superposición de Ondas</div>
+      <div class="osc-wrap">
+        <canvas id="oc"></canvas>
+      </div>
+    </div>
+
+    <!-- Outputs display -->
+    <div class="card">
+      <div class="ch">💎 SALIDA REGISTRO S</div>
+      <div class="out-grid">
+        <div class="out-box" id="outSum" style="grid-column: span 2;">
+          <div class="out-lbl">SALIDA ARITMÉTICA (SUMA S)</div>
+          <div class="out-val" id="outSumVal" style="font-size: 1.4rem;">0000 [Dec 0]</div>
+          <div class="out-name">S3 S2 S1 S0</div>
+        </div>
+        <div class="out-box" id="outCarry" style="grid-column: span 2;">
+          <div class="out-lbl">ACARREO FINAL (Cout)</div>
+          <div class="out-val" id="outCarryVal">0</div>
+          <div class="out-name">DESBORDAMIENTO (OVERFLOW)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Addition Block Diagram -->
+    <div class="card">
+      <div class="ch">📊 DIAGRAMA DE SUMA</div>
+      <div class="add-block" id="addBlock">
+        &nbsp;&nbsp;A:&nbsp;<span class="val val-a" id="addA">0000</span> (<span id="addDecA">0</span>)<br/>
+        + B:&nbsp;<span class="val val-b" id="addB">0000</span> (<span id="addDecB">0</span>)<br/>
+        + C:&nbsp;<span class="val val-c" id="addC">0000</span> (<span id="addDecC">0</span>)<br/>
+        ----<br/>
+        =&nbsp;S:&nbsp;<span class="val val-s" id="addS">0000</span> (<span id="addDecS">0</span>)
+      </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="card stats-card">
+      <div class="ch">⚙️ METRICAS DE OPERACIÓN</div>
+      <div class="stat-grid">
+        <div class="stat-b"><div class="stat-v" id="stC">0</div><div class="stat-l">CICLOS</div></div>
+        <div class="stat-b"><div class="stat-v" id="stG">20</div><div class="stat-l">CRISTALES</div></div>
+        <div class="stat-b"><div class="stat-v" id="stF">0</div><div class="stat-l">FOTONES</div></div>
+        <div class="stat-b"><div class="stat-v" style="color: var(--ca);" id="stT">0.000 ps</div><div class="stat-l">RETARDO</div></div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer>
+  <div>© 2026 UNIDA LUN ÓPTICA — Laboratorio de Cómputo Coherente</div>
+  <div>Tecnología de Silicio Fotónico Integrado</div>
+</footer>
+
+</div>
+
+<script>
+// ── Canvas background particles ─────────────────────────────────
+(function(){
+  const c=document.getElementById('bgc'), cx=c.getContext('2d');
+  const stars=[];
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  
+  for(let i=0;i<65;i++) stars.push({
+    x:Math.random()*window.innerWidth, y:Math.random()*window.innerHeight,
+    r:Math.random()*1.3, a:Math.random()*.5+.1, v:Math.random()*.0025+(Math.random()<.5?1:-1)*.0008
+  });
+  
+  (function loop(){
+    cx.fillStyle='#020711'; cx.fillRect(0,0,c.width,c.height);
+    for(const s of stars){
+      s.a+=s.v; if(s.a>0.6||s.a<0.05) s.v*=-1;
+      cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      cx.fillStyle=`rgba(0,212,255,${s.a.toFixed(2)})`; cx.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+// ── Application State ──────────────────────────────────────────
+const ST = {
+  A: [0, 0, 0, 0], // A3, A2, A1, A0
+  B: [0, 0, 0, 0], // B3, B2, B1, B0
+  Cin: 0,
+  phase: 0, // degrees
+  wave: 532, // nm
+  rays: [],
+  cycles: 0,
+  photons: 0,
+  inspectBit: 0, // 0 to 3
+  activePulses: {}, // XOR1_0, XOR2_0, etc.
+  _simCompleted: false,
+  animating: false
+};
+
+// ── Path Generation ────────────────────────────────────────────
+function getBezierPoints(x1, y1, cp1x, cp1y, cp2x, cp2y, x2, y2, steps = 110) {
+  const points = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const mt = 1 - t;
+    const cx = mt*mt*mt*x1 + 3*mt*mt*t*cp1x + 3*mt*t*t*cp2x + t*t*t*x2;
+    const cy = mt*mt*mt*y1 + 3*mt*mt*t*cp1y + 3*mt*t*t*cp2y + t*t*t*x2; // Wait, typing correction: t*t*t*y2
+    const cy_fixed = mt*mt*mt*y1 + 3*mt*mt*t*cp1y + 3*mt*t*t*cp2y + t*t*t*y2;
+    points.push({x: cx, y: cy_fixed});
+  }
+  return points;
+}
+
+// ── Main Canvas setup ──────────────────────────────────────────
+const MC = document.getElementById('mc'), ctx = MC.getContext('2d');
+function resizeMC() {
+  const r = MC.parentElement.getBoundingClientRect();
+  MC.width = Math.floor(r.width);
+  MC.height = 500;
+}
+resizeMC();
+window.addEventListener('resize', () => { resizeMC(); });
+
+// ── Ray class for path-following photons ───────────────────────
+class PathRay {
+  constructor(path, col, opts={}) {
+    this.path = path;
+    this.col = col;
+    this.spd = (opts.spd || 5.0) + Math.random() * 0.8;
+    this.progress = 0;
+    this.done = false;
+    this.trail = [];
+    this.sz = opts.sz || 2.0;
+    this.onDone = opts.onDone || null;
+    this.lbl = opts.lbl || '';
+  }
+  update() {
+    this.progress += this.spd;
+    if (this.progress >= this.path.length - 1) {
+      this.progress = this.path.length - 1;
+      this.done = true;
+      if (this.onDone) this.onDone();
+      return;
+    }
+    const pt = this.path[Math.floor(this.progress)];
+    this.x = pt.x;
+    this.y = pt.y;
+    this.trail.push({x: this.x, y: this.y});
+    if (this.trail.length > 15) this.trail.shift();
+  }
+  draw() {
+    ctx.save();
+    for (let i = 0; i < this.trail.length; i++) {
+      const t = this.trail[i], p = i / this.trail.length;
+      const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, this.sz * 2.0 * p);
+      g.addColorStop(0, this.col + Math.floor(p * 0.6 * 255).toString(16).padStart(2, '0'));
+      g.addColorStop(1, this.col + '00');
+      ctx.beginPath(); ctx.arc(t.x, t.y, this.sz * 2.0 * p, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+    }
+    if (this.x !== undefined && this.y !== undefined) {
+      const g = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.sz * 3.0);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.3, this.col + 'dd');
+      g.addColorStop(1, this.col + '00');
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.sz * 3.0, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+// ── Physical Logic Engine ──────────────────────────────────────
+const THRESHOLD_XOR = 2.0;
+const THRESHOLD_AND = 7.0;
+const THRESHOLD_OR = 2.0;
+
+function computeFullAdderPhysics(a, b, cin) {
+  const phi = ST.phase * Math.PI / 180;
+  const Pa = a * 5.0;
+  const Pb = b * 5.0;
+  const Pcin = cin * 5.0;
+
+  // XOR1 and AND1
+  const P_X1 = 0.5 * (Pa + Pb - 2.0 * Math.sqrt(Pa * Pb) * Math.cos(phi));
+  const s1Val = P_X1 >= THRESHOLD_XOR ? 1 : 0;
+  
+  const P_A1 = 0.5 * (Pa + Pb + 2.0 * Math.sqrt(Pa * Pb) * Math.cos(phi));
+  const c1Val = P_A1 >= THRESHOLD_AND ? 1 : 0;
+
+  // XOR2 and AND2
+  const Ps1 = s1Val * 5.0;
+  const P_X2 = 0.5 * (Ps1 + Pcin - 2.0 * Math.sqrt(Ps1 * Pcin) * Math.cos(phi));
+  const sumVal = P_X2 >= THRESHOLD_XOR ? 1 : 0;
+
+  const P_A2 = 0.5 * (Ps1 + Pcin + 2.0 * Math.sqrt(Ps1 * Pcin) * Math.cos(phi));
+  const c2Val = P_A2 >= THRESHOLD_AND ? 1 : 0;
+
+  // OR carry combiner
+  const Pc1 = c1Val * 5.0;
+  const Pc2 = c2Val * 5.0;
+  const P_OR = 0.5 * (Pc1 + Pc2 + 2.0 * Math.sqrt(Pc1 * Pc2) * Math.cos(phi));
+  const carryVal = P_OR >= THRESHOLD_OR ? 1 : 0;
+
+  return { P_X1, P_A1, P_X2, P_A2, P_OR, s1Val, c1Val, sumVal, carryVal };
+}
+
+function computeALUOutput() {
+  const bitResults = [];
+  let carry = ST.Cin;
+
+  // Cascade carry-ripple from Bit 0 to Bit 3
+  for (let i = 0; i < 4; i++) {
+    const res = computeFullAdderPhysics(ST.A[i], ST.B[i], carry);
+    bitResults.push(res);
+    carry = res.carryVal;
+  }
+
+  const S = bitResults.map(r => r.sumVal); // [S0, S1, S2, S3]
+  return { bitResults, S, Cout: carry };
+}
+
+// ── Drawing crystals, grids, and responsive guides ────────────
+function drawGrid(){
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.012)';
+  ctx.lineWidth = 0.5;
+  for(let x=0; x<MC.width; x+=30){
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,MC.height); ctx.stroke();
+  }
+  for(let y=0; y<MC.height; y+=30){
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(MC.width,y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCrystal(key, x, y, size, pulse, active) {
+  const p = pulse || 0;
+  const W = size * 0.95, H = size * 0.8;
+  const isX = key.startsWith('XOR');
+  const isO = key.startsWith('OR');
+  const col = isX ? '#ff4466' : (isO ? '#f59e0b' : '#00ffcc');
+  
+  ctx.save();
+  if (active || p > 0) {
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 8 + p * 30;
+  }
+  
+  ctx.beginPath();
+  if (isX) {
+    ctx.moveTo(x, y - H); ctx.lineTo(x + W * 0.8, y); ctx.lineTo(x, y + H); ctx.lineTo(x - W * 0.8, y);
+  } else if (isO) {
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 6 + i * Math.PI / 3;
+      ctx.lineTo(x + W * Math.cos(a), y + H * Math.sin(a));
+    }
+  } else {
+    ctx.moveTo(x, y - H); ctx.lineTo(x + W, y); ctx.lineTo(x, y + H); ctx.lineTo(x - W, y);
+  }
+  ctx.closePath();
+  
+  const fillAlpha = active ? 0.22 : 0.05;
+  const grd = ctx.createRadialGradient(x, y - H * 0.2, 0, x, y, Math.max(W, H) * 1.3);
+  grd.addColorStop(0, col + Math.floor((fillAlpha + p * 0.3) * 255).toString(16).padStart(2, '0'));
+  grd.addColorStop(1, col + '02');
+  ctx.fillStyle = grd; ctx.fill();
+  
+  ctx.strokeStyle = col + (active ? 'aa' : '22');
+  ctx.lineWidth = active ? 1.5 : 0.7;
+  ctx.stroke();
+  
+  // Crystal label (small)
+  ctx.fillStyle = active ? '#ffffff' : col + '88';
+  ctx.font = `bold ${Math.min(size * 0.35, 9)}px 'Orbitron', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(key.substring(0,3), x, y);
+  ctx.restore();
+}
+
+function drawWaveguide(path, col, active) {
+  ctx.save();
+  ctx.strokeStyle = col + (active ? '45' : '0b');
+  ctx.lineWidth = active ? 2.0 : 1.0;
+  ctx.beginPath();
+  ctx.moveTo(path[0].x, path[0].y);
+  for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ── Fire simulation routine ─────────────────────────────────────
+function fireSimulation() {
+  if (ST.animating) return;
+  ST.animating = true;
+  ST._simCompleted = false;
+  ST.rays = [];
+  
+  for(const k in ST.activePulses) ST.activePulses[k] = 0;
+  document.getElementById('fireBtn').disabled = true;
+  document.getElementById('cvSt').textContent = "Disparando fotones a ALU... Ripple-Carry activo.";
+
+  const W = MC.width, H = MC.height;
+  const spacing = (W - 80) / 4;
+  const cxSize = Math.max(20, Math.min(32, W * 0.04));
+  const pad = Math.floor(cxSize * 1.1);
+  const xLabels = 45;
+
+  const aluRes = computeALUOutput();
+
+  // We sequentially trigger the 4 bits one after another
+  function processBit(bitIndex, carryInVal) {
+    if (bitIndex > 3) {
+      completeSim(aluRes);
+      return;
+    }
+    
+    document.getElementById('cvSt').textContent = `Procesando Bit ${bitIndex} (Cin=${carryInVal})...`;
+
+    const x_i = Math.floor(50 + bitIndex * spacing + spacing / 2);
+    const y1 = 100, y2 = 160, y3 = 230, y4 = 290, y5 = 370;
+
+    const pathA_X1 = getBezierPoints(x_i - 35, 55, x_i - 35, 80, x_i - 15, y1 - 8, x_i - pad, y1 - 8);
+    const pathA_A1 = getBezierPoints(x_i - 35, 55, x_i - 35, 80, x_i + 15, y2 - 8, x_i + 35 - pad, y2 - 8);
+    const pathB_X1 = getBezierPoints(x_i + 35, 55, x_i + 35, 80, x_i - 15, y1 + 8, x_i - pad, y1 + 8);
+    const pathB_A1 = getBezierPoints(x_i + 35, 55, x_i + 35, 80, x_i + 15, y2 + 8, x_i + 35 - pad, y2 + 8);
+
+    const hasA = ST.A[bitIndex] === 1;
+    const hasB = ST.B[bitIndex] === 1;
+    const hasC = carryInVal === 1;
+
+    // Stage 1 arrivals (HA1)
+    let arrivedHA1 = 0;
+    const expectedHA1 = (hasA ? 1 : 0) + (hasB ? 1 : 0);
+
+    const checkHA1Done = () => {
+      arrivedHA1++;
+      if (arrivedHA1 >= Math.max(1, expectedHA1)) {
+        ST.activePulses[`XOR1_${bitIndex}`] = 1.0;
+        ST.activePulses[`AND1_${bitIndex}`] = 1.0;
+
+        const res = aluRes.bitResults[bitIndex];
+        
+        // Launch intermediate sum (S1) to stage 2
+        if (res.s1Val === 1) {
+          const pathX1_X2 = getBezierPoints(x_i + pad, y1, x_i + pad, y1 + 30, x_i - 15, y3 - 8, x_i - pad, y3 - 8);
+          const pathX1_A2 = getBezierPoints(x_i + pad, y1, x_i + pad, y1 + 30, x_i + 15, y4 - 8, x_i + 35 - pad, y4 - 8);
+          
+          const rX1 = new PathRay(pathX1_X2, '#00ffcc', { spd: 5.5 });
+          rX1.onDone = checkHA2Done;
+          ST.rays.push(rX1);
+          
+          const rA2 = new PathRay(pathX1_A2, '#00ffcc', { spd: 5.5 });
+          rA2.onDone = checkA2Done;
+          ST.rays.push(rA2);
+        } else {
+          setTimeout(() => { checkHA2Done(); checkA2Done(); }, 300);
+        }
+
+        // Launch intermediate carry (C1) to OR
+        if (res.c1Val === 1) {
+          const pathA1_OR = getBezierPoints(x_i + 35 + pad, y2, x_i + 35 + pad, y2 + 50, x_i + 15 - pad, y5 - 8, x_i + 15 - pad, y5 - 8);
+          const rC1 = new PathRay(pathA1_OR, '#f59e0b', { spd: 5.5 });
+          rC1.onDone = checkORDone;
+          ST.rays.push(rC1);
+        } else {
+          setTimeout(checkORDone, 300);
+        }
+      }
+    };
+
+    // Launch input beams
+    if (hasA) {
+      ST.rays.push(new PathRay(pathA_X1, '#00ffcc', { spd: 5.0, onDone: checkHA1Done }));
+      ST.rays.push(new PathRay(pathA_A1, '#00ffcc', { spd: 5.0, onDone: checkHA1Done }));
+      ST.photons += 2;
+    }
+    if (hasB) {
+      ST.rays.push(new PathRay(pathB_X1, '#a855f7', { spd: 5.0, onDone: checkHA1Done }));
+      ST.rays.push(new PathRay(pathB_A1, '#a855f7', { spd: 5.0, onDone: checkHA1Done }));
+      ST.photons += 2;
+    }
+    if (!hasA && !hasB) {
+      setTimeout(checkHA1Done, 200);
+    }
+
+    // Launch Carry-in to Stage 2
+    if (hasC) {
+      // Wires from previous bit OR (or from external input if bit 0)
+      const pathCin_X2 = bitIndex === 0 
+        ? getBezierPoints(xLabels, y3 + 8, x_i - spacing*0.4, y3 + 8, x_i - spacing*0.2, y3 + 8, x_i - pad, y3 + 8)
+        : getBezierPoints(x_i - spacing + 15 + pad, y5, x_i - spacing + 80, y5, x_i - 40, y3 + 8, x_i - pad, y3 + 8);
+        
+      const pathCin_A2 = bitIndex === 0
+        ? getBezierPoints(xLabels, y3 + 8, x_i - spacing*0.4, y3 + 8, x_i - spacing*0.2, y4 + 8, x_i + 35 - pad, y4 + 8)
+        : getBezierPoints(x_i - spacing + 15 + pad, y5, x_i - spacing + 80, y5, x_i - 40, y4 + 8, x_i + 35 - pad, y4 + 8);
+
+      ST.rays.push(new PathRay(pathCin_X2, '#f59e0b', { spd: 5.0, onDone: checkHA2Done }));
+      ST.rays.push(new PathRay(pathCin_A2, '#f59e0b', { spd: 5.0, onDone: checkA2Done }));
+      ST.photons += 2;
+    }
+
+    // Stage 2 arrivals
+    let arrivedHA2 = 0;
+    let arrivedA2 = 0;
+
+    function checkHA2Done() {
+      const res = aluRes.bitResults[bitIndex];
+      const expected = (res.s1Val === 1 ? 1 : 0) + (hasC ? 1 : 0);
+      arrivedHA2++;
+      if (arrivedHA2 >= Math.max(1, expected)) {
+        ST.activePulses[`XOR2_${bitIndex}`] = 1.0;
+        // Sum output (S_i)
+        if (res.sumVal === 1) {
+          const pathOutS = getBezierPoints(x_i + pad, y3, x_i + pad, y3 + 60, x_i, H - 75, x_i, H - 45);
+          ST.rays.push(new PathRay(pathOutS, '#00ffcc', { spd: 5.2 }));
+        }
+      }
+    }
+
+    function checkA2Done() {
+      const res = aluRes.bitResults[bitIndex];
+      const expected = (res.s1Val === 1 ? 1 : 0) + (hasC ? 1 : 0);
+      arrivedA2++;
+      if (arrivedA2 >= Math.max(1, expected)) {
+        ST.activePulses[`AND2_${bitIndex}`] = 1.0;
+        // intermediate carry (C2) to OR
+        if (res.carryVal === 1 || res.c2Val === 1) {
+          const pathA2_OR = getBezierPoints(x_i + 35 + pad, y4, x_i + 35 + pad, y4 + 30, x_i + 15 + pad, y5 + 8, x_i + 15 - pad, y5 + 8); // Wait, connecting to OR input
+          const rC2 = new PathRay(pathA2_OR, '#f59e0b', { spd: 5.5 });
+          rC2.onDone = checkORDone;
+          ST.rays.push(rC2);
+        } else {
+          setTimeout(checkORDone, 300);
+        }
+      }
+    }
+
+    // Stage 3 arrival (OR)
+    let arrivedOR = 0;
+    function checkORDone() {
+      const res = aluRes.bitResults[bitIndex];
+      const expected = (res.c1Val === 1 ? 1 : 0) + (res.c2Val === 1 ? 1 : 0);
+      arrivedOR++;
+      if (arrivedOR >= Math.max(1, expected)) {
+        ST.activePulses[`OR_${bitIndex}`] = 1.0;
+        
+        // Ripple Carry to the next bit!
+        setTimeout(() => {
+          processBit(bitIndex + 1, res.carryVal);
+        }, 120);
+      }
+    }
+    
+    document.getElementById('stF').textContent = ST.photons;
+  }
+
+  // Start with Bit 0
+  processBit(0, ST.Cin);
+}
+
+function completeSim(aluRes) {
+  if (ST._simCompleted) return;
+  ST._simCompleted = true;
+  ST.animating = false;
+  
+  document.getElementById('fireBtn').disabled = false;
+  document.getElementById('cvSt').textContent = "Operación de ALU de 4 Bits completada.";
+
+  ST.cycles++;
+  document.getElementById('stC').textContent = ST.cycles;
+  document.getElementById('stT').textContent = (Math.random() * 0.45 + 0.35).toFixed(3) + ' ps';
+  
+  updateOutputUI(aluRes);
+}
+
+function updateOutputUI(aluRes) {
+  const sumVal = document.getElementById('outSumVal');
+  const sumBox = document.getElementById('outSum');
+  const carryVal = document.getElementById('outCarryVal');
+  const carryBox = document.getElementById('outCarry');
+
+  // Convert sum array [S0, S1, S2, S3] to binary string
+  const sStr = aluRes.S.slice().reverse().join('');
+  const sDec = aluRes.Cout * 16 + aluRes.S[3]*8 + aluRes.S[2]*4 + aluRes.S[1]*2 + aluRes.S[0];
+
+  sumVal.textContent = `${sStr} [Dec ${sDec % 16}]`;
+  sumVal.className = 'out-val' + (sDec > 0 ? ' on-sum' : '');
+  sumBox.className = 'out-box' + (sDec > 0 ? ' lit-sum' : '');
+
+  carryVal.textContent = aluRes.Cout;
+  carryVal.className = 'out-val' + (aluRes.Cout ? ' on-carry' : '');
+  carryBox.className = 'out-box' + (aluRes.Cout ? ' lit-carry' : '');
+
+  // Update addition diagram
+  const valA = ST.A.slice().reverse().join('');
+  const valB = ST.B.slice().reverse().join('');
+  const valC = ST.Cin;
+  const decA = ST.A[3]*8 + ST.A[2]*4 + ST.A[1]*2 + ST.A[0];
+  const decB = ST.B[3]*8 + ST.B[2]*4 + ST.B[1]*2 + ST.B[0];
+  
+  document.getElementById('addA').textContent = valA;
+  document.getElementById('addDecA').textContent = decA;
+  document.getElementById('addB').textContent = valB;
+  document.getElementById('addDecB').textContent = decB;
+  document.getElementById('addC').textContent = `000${valC}`;
+  document.getElementById('addDecC').textContent = valC;
+  document.getElementById('addS').textContent = `${aluRes.Cout ? '1 ' : ''}${sStr}`;
+  document.getElementById('addDecS').textContent = sDec;
+}
+
+// ── Draw main scene ─────────────────────────────────────────────
+(function loop(){
+  ctx.clearRect(0, 0, MC.width, MC.height);
+  drawGrid();
+  
+  const W = MC.width, H = MC.height;
+  const spacing = (W - 80) / 4;
+  const cxSize = Math.max(20, Math.min(32, W * 0.04));
+  const pad = Math.floor(cxSize * 1.1);
+  const xLabels = 45;
+  const xOut = W - 45;
+
+  const aluRes = computeALUOutput();
+
+  // Draw 4 bit columns
+  for (let i = 0; i < 4; i++) {
+    const x_i = Math.floor(50 + i * spacing + spacing / 2);
+    const y1 = 100, y2 = 160, y3 = 230, y4 = 290, y5 = 370;
+
+    // Paths for inputs
+    const pathA_X1 = getBezierPoints(x_i - 35, 55, x_i - 35, 80, x_i - 15, y1 - 8, x_i - pad, y1 - 8);
+    const pathA_A1 = getBezierPoints(x_i - 35, 55, x_i - 35, 80, x_i + 15, y2 - 8, x_i + 35 - pad, y2 - 8);
+    const pathB_X1 = getBezierPoints(x_i + 35, 55, x_i + 35, 80, x_i - 15, y1 + 8, x_i - pad, y1 + 8);
+    const pathB_A1 = getBezierPoints(x_i + 35, 55, x_i + 35, 80, x_i + 15, y2 + 8, x_i + 35 - pad, y2 + 8);
+
+    const hasA = ST.A[i] === 1;
+    const hasB = ST.B[i] === 1;
+    const res = aluRes.bitResults[i];
+
+    drawWaveguide(pathA_X1, '#00ffcc', hasA);
+    drawWaveguide(pathA_A1, '#00ffcc', hasA);
+    drawWaveguide(pathB_X1, '#a855f7', hasB);
+    drawWaveguide(pathB_A1, '#a855f7', hasB);
+
+    // Stage 2 internal paths
+    const pathX1_X2 = getBezierPoints(x_i + pad, y1, x_i + pad, y1 + 30, x_i - 15, y3 - 8, x_i - pad, y3 - 8);
+    const pathX1_A2 = getBezierPoints(x_i + pad, y1, x_i + pad, y1 + 30, x_i + 15, y4 - 8, x_i + 35 - pad, y4 - 8);
+    const pathA1_OR = getBezierPoints(x_i + 35 + pad, y2, x_i + 35 + pad, y2 + 50, x_i + 15 - pad, y5 - 8, x_i + 15 - pad, y5 - 8);
+    const pathA2_OR = getBezierPoints(x_i + 35 + pad, y4, x_i + 35 + pad, y4 + 30, x_i + 15 - pad, y5 + 8, x_i + 15 - pad, y5 + 8);
+
+    drawWaveguide(pathX1_X2, '#00ffcc', res.s1Val === 1);
+    drawWaveguide(pathX1_A2, '#00ffcc', res.s1Val === 1);
+    drawWaveguide(pathA1_OR, '#f59e0b', res.c1Val === 1);
+    drawWaveguide(pathA2_OR, '#f59e0b', res.c2Val === 1);
+
+    // Outputs
+    const pathOutS = getBezierPoints(x_i + pad, y3, x_i + pad, y3 + 60, x_i, H - 75, x_i, H - 45);
+    drawWaveguide(pathOutS, '#00ffcc', res.sumVal === 1);
+
+    // Carry out propagation waveguide to the next bit (or Cout if final)
+    if (i < 3) {
+      const pathCinNext_X2 = getBezierPoints(x_i + 15 + pad, y5, x_i + 80, y5, x_i + spacing - 40, y3 + 8, x_i + spacing - pad, y3 + 8);
+      const pathCinNext_A2 = getBezierPoints(x_i + 15 + pad, y5, x_i + 80, y5, x_i + spacing - 40, y4 + 8, x_i + spacing + 35 - pad, y4 + 8);
+      drawWaveguide(pathCinNext_X2, '#f59e0b', res.carryVal === 1);
+      drawWaveguide(pathCinNext_A2, '#f59e0b', res.carryVal === 1);
+    } else {
+      const pathOutCout = getBezierPoints(x_i + 15 + pad, y5, x_i + 40, y5, x_i + 60, y5, xOut, y5);
+      drawWaveguide(pathOutCout, '#f59e0b', aluRes.Cout === 1);
+    }
+
+    // Input Carry to XOR2/AND2 of this bit
+    const prevCarry = i === 0 ? ST.Cin : aluRes.bitResults[i-1].carryVal;
+    if (prevCarry === 1) {
+      const pathCin_X2 = i === 0 
+        ? getBezierPoints(xLabels, y3 + 8, x_i - spacing*0.4, y3 + 8, x_i - spacing*0.2, y3 + 8, x_i - pad, y3 + 8)
+        : getBezierPoints(x_i - spacing + 15 + pad, y5, x_i - spacing + 80, y5, x_i - 40, y3 + 8, x_i - pad, y3 + 8);
+      
+      const pathCin_A2 = i === 0
+        ? getBezierPoints(xLabels, y3 + 8, x_i - spacing*0.4, y3 + 8, x_i - spacing*0.2, y4 + 8, x_i + 35 - pad, y4 + 8)
+        : getBezierPoints(x_i - spacing + 15 + pad, y5, x_i - spacing + 80, y5, x_i - 40, y4 + 8, x_i + 35 - pad, y4 + 8);
+      
+      drawWaveguide(pathCin_X2, '#f59e0b', true);
+      drawWaveguide(pathCin_A2, '#f59e0b', true);
+    }
+
+    // Crystals
+    drawCrystal(`XOR1_${i}`, x_i, y1, cxSize, ST.activePulses[`XOR1_${i}`], ST.animating);
+    drawCrystal(`AND1_${i}`, x_i + 35, y2, cxSize, ST.activePulses[`AND1_${i}`], ST.animating);
+    drawCrystal(`XOR2_${i}`, x_i, y3, cxSize, ST.activePulses[`XOR2_${i}`], ST.animating);
+    drawCrystal(`AND2_${i}`, x_i + 35, y4, cxSize, ST.activePulses[`AND2_${i}`], ST.animating);
+    drawCrystal(`OR_${i}`,   x_i + 15, y5, cxSize, ST.activePulses[`OR_${i}`],   ST.animating);
+
+    // Labels
+    ctx.save();
+    ctx.font = 'bold 8px "Orbitron",sans-serif';
+    ctx.textAlign = 'center';
+    
+    ctx.fillStyle = ST.A[i] ? '#00ffcc' : 'rgba(255,255,255,0.2)';
+    ctx.fillText(`A${i}`, x_i - 35, 45);
+    ctx.fillStyle = ST.B[i] ? '#a855f7' : 'rgba(255,255,255,0.2)';
+    ctx.fillText(`B${i}`, x_i + 35, 45);
+    
+    ctx.fillStyle = res.sumVal ? '#00ffcc' : 'rgba(255,255,255,0.18)';
+    ctx.fillText(`S${i}=${res.sumVal}`, x_i, H - 32);
+    ctx.restore();
+  }
+
+  // Draw external carry label
+  ctx.save();
+  ctx.font = 'bold 8px "Orbitron",sans-serif';
+  ctx.fillStyle = ST.Cin ? '#f59e0b' : 'rgba(255,255,255,0.2)';
+  ctx.fillText(`Cin (${ST.Cin})`, xLabels, 215);
+
+  ctx.fillStyle = aluRes.Cout ? '#f59e0b' : 'rgba(255,255,255,0.2)';
+  ctx.textAlign = 'right';
+  ctx.fillText(`Cout (${aluRes.Cout})`, xOut, 355);
+  ctx.restore();
+
+  // Decay pulses
+  for (const k in ST.activePulses) {
+    if (ST.activePulses[k] > 0) {
+      ST.activePulses[k] = Math.max(0, ST.activePulses[k] - 0.022);
+    }
+  }
+
+  // Draw moving rays
+  for (let i = ST.rays.length - 1; i >= 0; i--) {
+    const r = ST.rays[i];
+    r.update();
+    r.draw();
+    if (r.done) {
+      ST.rays.splice(i, 1);
+    }
+  }
+
+  requestAnimationFrame(loop);
+})();
+
+// ── Electromagnetic Oscilloscope Canvas ────────────────────────
+const OC = document.getElementById('oc'), octx = OC.getContext('2d');
+function drawOscilloscope() {
+  octx.fillStyle = '#050c18';
+  octx.fillRect(0, 0, OC.width, OC.height);
+  
+  const midY1 = 50; 
+  const midY2 = 150; 
+  
+  // Divider
+  octx.strokeStyle = 'rgba(0, 212, 255, 0.08)';
+  octx.lineWidth = 1.0;
+  octx.beginPath();
+  octx.moveTo(0, 100); octx.lineTo(OC.width, 100);
+  octx.stroke();
+
+  // References
+  octx.strokeStyle = 'rgba(0, 212, 255, 0.03)';
+  octx.beginPath();
+  octx.moveTo(0, midY1); octx.lineTo(OC.width, midY1);
+  octx.moveTo(0, midY2); octx.lineTo(OC.width, midY2);
+  octx.stroke();
+
+  const amp = 10;
+  const freq = (2.0 * Math.PI) / (OC.width / (ST.wave / 140));
+  const phaseShift = ST.phase * Math.PI / 180;
+
+  const aluRes = computeALUOutput();
+  const res = aluRes.bitResults[ST.inspectBit];
+
+  // Channel 1: XOR1 (HA1 Sum) - Subtractive wave
+  const bitA = ST.A[ST.inspectBit];
+  const bitB = ST.B[ST.inspectBit];
+  octx.save();
+  octx.strokeStyle = '#ff4466'; octx.lineWidth = 1.8; octx.shadowColor = '#ff4466'; octx.shadowBlur = 4;
+  octx.beginPath();
+  for (let x = 0; x < OC.width; x++) {
+    const yA = bitA === 1 ? Math.sin(x * freq) * amp : 0;
+    const yB = bitB === 1 ? Math.sin(x * freq + phaseShift) * amp : 0;
+    const combinedY = midY1 + yA - yB;
+    if (x === 0) octx.moveTo(x, combinedY); else octx.lineTo(x, combinedY);
+  }
+  octx.stroke();
+  octx.restore();
+
+  // Channel 2: XOR2 (Final Sum) - Subtractive wave
+  const prevCarry = ST.inspectBit === 0 ? ST.Cin : aluRes.bitResults[ST.inspectBit-1].carryVal;
+  octx.save();
+  octx.strokeStyle = '#00ffcc'; octx.lineWidth = 1.8; octx.shadowColor = '#00ffcc'; octx.shadowBlur = 4;
+  octx.beginPath();
+  for (let x = 0; x < OC.width; x++) {
+    const yS1 = res.s1Val === 1 ? Math.sin(x * freq) * amp : 0;
+    const yCin = prevCarry === 1 ? Math.sin(x * freq + phaseShift) * amp : 0;
+    const combinedY = midY2 + yS1 - yCin;
+    if (x === 0) octx.moveTo(x, combinedY); else octx.lineTo(x, combinedY);
+  }
+  octx.stroke();
+  octx.restore();
+}
+
+function updateWaveUI() {
+  const aluRes = computeALUOutput();
+  const res = aluRes.bitResults[ST.inspectBit];
+  
+  const updateBar = (idVal, idFill, val, threshold) => {
+    document.getElementById(idVal).textContent = `${val.toFixed(1)} mW`;
+    const fill = document.getElementById(idFill);
+    const pct = Math.min(100, (val / 11.0) * 100);
+    fill.style.width = `${pct}%`;
+    if (val >= threshold) {
+      fill.style.background = 'linear-gradient(90deg, #f59e0b, #00ffcc)';
+    } else {
+      fill.style.background = 'linear-gradient(90deg, #f59e0b, #ff4466)';
+    }
+  };
+
+  // Convert logical values to mock powers for display
+  const bitA = ST.A[ST.inspectBit];
+  const bitB = ST.B[ST.inspectBit];
+  const prevCarry = ST.inspectBit === 0 ? ST.Cin : aluRes.bitResults[ST.inspectBit-1].carryVal;
+
+  const phi = ST.phase * Math.PI / 180;
+  const Pa = bitA * 5.0;
+  const Pb = bitB * 5.0;
+  const Pcin = prevCarry * 5.0;
+
+  const P_X1 = 0.5 * (Pa + Pb - 2.0 * Math.sqrt(Pa * Pb) * Math.cos(phi));
+  const P_A1 = 0.5 * (Pa + Pb + 2.0 * Math.sqrt(Pa * Pb) * Math.cos(phi));
+  
+  const Ps1 = (P_X1 >= THRESHOLD_XOR ? 1 : 0) * 5.0;
+  const P_X2 = 0.5 * (Ps1 + Pcin - 2.0 * Math.sqrt(Ps1 * Pcin) * Math.cos(phi));
+  const P_A2 = 0.5 * (Ps1 + Pcin + 2.0 * Math.sqrt(Ps1 * Pcin) * Math.cos(phi));
+
+  const Pc1 = (P_A1 >= THRESHOLD_AND ? 1 : 0) * 5.0;
+  const Pc2 = (P_A2 >= THRESHOLD_AND ? 1 : 0) * 5.0;
+  const P_OR = 0.5 * (Pc1 + Pc2 + 2.0 * Math.sqrt(Pc1 * Pc2) * Math.cos(phi));
+
+  updateBar('pwrValX1', 'pwrFillX1', P_X1, THRESHOLD_XOR);
+  updateBar('pwrValA1', 'pwrFillA1', P_A1, THRESHOLD_AND);
+  updateBar('pwrValX2', 'pwrFillX2', P_X2, THRESHOLD_XOR);
+  updateBar('pwrValA2', 'pwrFillA2', P_A2, THRESHOLD_AND);
+  updateBar('pwrValOR', 'pwrFillOR', P_OR, THRESHOLD_OR);
+
+  updateOutputUI(aluRes);
+}
+
+setInterval(() => {
+  OC.width = OC.parentElement.clientWidth;
+  OC.height = 200;
+  drawOscilloscope();
+}, 40);
+
+// ── Setup Register Click Handlers ──────────────────────────────
+document.querySelectorAll('.bit-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (ST.animating) return;
+    const reg = btn.getAttribute('data-reg');
+    const bit = parseInt(btn.getAttribute('data-bit'));
+    const isON = btn.textContent === '1';
+    
+    // Toggle bit
+    const newVal = isON ? 0 : 1;
+    btn.textContent = newVal;
+    if (newVal) {
+      btn.classList.add(reg === 'A' ? 'on-a' : 'on-b');
+    } else {
+      btn.classList.remove(reg === 'A' ? 'on-a' : 'on-b');
+    }
+    
+    ST[reg][bit] = newVal;
+    
+    // Update decimals
+    const decVal = ST[reg][3]*8 + ST[reg][2]*4 + ST[reg][1]*2 + ST[reg][0];
+    document.getElementById('dec' + reg).textContent = decVal;
+
+    updateWaveUI();
+  });
+});
+
+// Setup bit selector for oscilloscopes
+document.querySelectorAll('.bit-sel-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.bit-sel-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ST.inspectBit = parseInt(btn.getAttribute('data-bit'));
+    updateWaveUI();
+  });
+});
+
+// Carry in toggle
+const tCin = document.getElementById('tCin');
+tCin.addEventListener('click', () => {
+  if (ST.animating) return;
+  tCin.classList.toggle('on');
+  ST.Cin = tCin.classList.contains('on') ? 1 : 0;
+  updateWaveUI();
+});
+
+const sliderPhase = document.getElementById('sliderPhase');
+const valPhase = document.getElementById('valPhase');
+sliderPhase.addEventListener('input', () => {
+  ST.phase = parseInt(sliderPhase.value);
+  valPhase.textContent = ST.phase;
+  updateWaveUI();
+});
+
+const sliderWave = document.getElementById('sliderWave');
+const valWave = document.getElementById('valWave');
+sliderWave.addEventListener('input', () => {
+  ST.wave = parseInt(sliderWave.value);
+  valWave.textContent = ST.wave;
+  updateWaveUI();
+});
+
+document.getElementById('fireBtn').addEventListener('click', () => {
+  fireSimulation();
+});
+
+// ── Initial Setup ──────────────────────────────────────────────
+updateWaveUI();
+</script>
+</body>
+</html>
