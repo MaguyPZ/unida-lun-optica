@@ -58,6 +58,7 @@ El proyecto está compuesto por los siguientes archivos organizados por función
 *   **[`OptiLUN_Analisis_Industria.md`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_Analisis_Industria.md)**: Mapeo competitivo frente a arquitecturas híbridas comerciales (Lightmatter, Akhetonics).
 *   **[`OptiLUN_Estrategia_Mercado.md`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_Estrategia_Mercado.md)**: Estrategia de lanzamiento, nichos de mercado (telecom, LiDAR, cripto) y plan de patentes.
 *   **[`OptiLUN_Alcance_Pros_Contras.md`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_Alcance_Pros_Contras.md)**: Matriz técnica de alcance y análisis detallado de pros/contras de la tecnología.
+*   **[`OptiLUN_Ruta_Ejecucion.md`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_Ruta_Ejecucion.md)**: Ruta de ejecución estratégica del proyecto (Fases 1, 2 y 3).
 
 ---
 
