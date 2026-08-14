@@ -34,8 +34,12 @@ Simulación física que resuelve las ecuaciones de Maxwell. Muestra el comportam
 El proyecto está compuesto por los siguientes archivos organizados por función:
 
 ### 🖥️ Simuladores Interactivos (HTML5/Canvas)
-*   **[`index.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/index.html)**: Simulador aritmético base. Permite probar compuertas ópticas individuales (AND, OR, NOT, XOR), semisumadores y sumadores completos bit a bit. Modela las pérdidas por cristal, el bypass de latencia en modo óptico directo (~2 ps) y la colocación de amplificadores EDFA automáticos.
-*   **[`opu1u-wdm.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/opu1u-wdm.html)**: Simulador del chasis 1U de rack con 64 canales WDM. Incluye el modo de **Realidad Física** con degradación de intensidad de luz en Canvas y dibujo dinámico de bloques amplificadores.
+*   **[`index.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/index.html)**: Simulador base (Compuerta Simple). Permite probar compuertas ópticas individuales (AND, OR, NOT, XOR).
+*   **[`semisumador.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/semisumador.html)**: Simulador interactivo de Semisumador (Half Adder) fotónico.
+*   **[`sumador_completo.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/sumador_completo.html)**: Simulador de Sumador Completo (Full Adder) óptico encadenado.
+*   **[`alu_4bit.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/alu_4bit.html)**: Simulador interactivo de la Unidad Aritmética Lógica (ALU) fotónica de 4 bits.
+*   **[`realidad_fisica.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/realidad_fisica.html)**: Simulador avanzado de Realidad Física modelando pérdidas reales de inserción, ruido de fase térmico y rectificación Peltier.
+*   **[`opu1u-wdm.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/opu1u-wdm.html)** / **[`simulador-opu1u.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/simulador-opu1u.html)**: Simulador del chasis 1U de rack con 64 canales WDM en paralelo y Realidad Física de Canvas.
 *   **[`articulo.html`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/articulo.html)**: Artículo científico en formato web premium e interactivo. Contiene simulaciones en vivo de partículas/haces electromagnéticos y calculadoras dinámicas de presupuestos de latencia y potencia.
 
 ### 📐 Diseño de Chip y Litografía (GDSII)
@@ -43,7 +47,7 @@ El proyecto está compuesto por los siguientes archivos organizados por función
 *   **[`OptiLUN_Layout.gds`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_Layout.gds)**: Archivo final de diseño en formato binario estándar GDSII. Contiene las celdas físicas del MZI (XOR), Combinador Y (OR) y Acoplador Direccional con gap de 300nm (AND) listo para fundición (foundry).
 
 ### ⚡ Simulación Electromagnética FDTD (Resolución de Ecuaciones de Maxwell)
-*   **[`simulacion_optica_nativa.py`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/simulacion_optica_nativa.py)**: Simulador FDTD 2D en Python puro (depende de `numpy` y `matplotlib`). Resuelve las ecuaciones de Maxwell para ondas de luz de $1550\text{ nm}$ propagándose a través del MZI y grafica la interferencia constructiva (OUT=1) y destructiva (OUT=0).
+*   **[`simulacion_optica_nativa.py`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/simulacion_optica_nativa.py)**: Simulador FDTD 2D en Python puro. Resuelve las ecuaciones de Maxwell para ondas de luz de $1550\text{ nm}$ propagándose a través del MZI.
 *   **[`resultado_mzi_onda.png`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/resultado_mzi_onda.png)**: Gráfico de salida de la simulación electromagnética de ondas FDTD.
 *   **[`simulacion_meep.py`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/simulacion_meep.py)**: Plantilla de simulación avanzada basada en la biblioteca científica PyMEEP (MIT).
 
@@ -52,6 +56,8 @@ El proyecto está compuesto por los siguientes archivos organizados por función
 *   **[`OptiLUN_OPU1U_Plan.md`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_OPU1U_Plan.md)**: Especificación del hardware OPU-1U a nivel de rack de servidores.
 *   **[`OptiLUN_Revision_Critica.md`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_Revision_Critica.md)**: Análisis de viabilidad y justificaciones de pérdidas de fan-out y cascadabilidad.
 *   **[`OptiLUN_Analisis_Industria.md`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_Analisis_Industria.md)**: Mapeo competitivo frente a arquitecturas híbridas comerciales (Lightmatter, Akhetonics).
+*   **[`OptiLUN_Estrategia_Mercado.md`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_Estrategia_Mercado.md)**: Estrategia de lanzamiento, nichos de mercado (telecom, LiDAR, cripto) y plan de patentes.
+*   **[`OptiLUN_Alcance_Pros_Contras.md`](file:///Users/maguypz/Documents/Produccion/Unida%20LUN%20Optica%20/OptiLUN_Alcance_Pros_Contras.md)**: Matriz técnica de alcance y análisis detallado de pros/contras de la tecnología.
 
 ---
 
